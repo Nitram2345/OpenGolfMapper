@@ -2,8 +2,13 @@ import { test, expect } from 'vitest';
 import { checkHoles } from './holeRules';
 import { RULES } from './table';
 import { de } from '../i18n/de';
-import { destination } from '../geo/metric';
-import { T, holeAt, withLength, projWith, projWithHoles, publicPathAcross, hedgeAcross, treeAt, buildingAt, feat } from '../test/holes';
+import { destination, distM, type LngLat } from '../geo/metric';
+import { pointAtM } from '../holes/geometry';
+import { findingKey } from './findings';
+import { ruleValue } from './table';
+import type { Hole } from '../holes/model';
+import type { ExistingFeature } from '../project/model';
+import { T, holeAt, withLength, projWith, projWithHoles, publicPathAcross, hedgeAcross, lineAcross, treeAt, buildingAt, feat } from '../test/holes';
 
 test('B3: Par 4 mit 250 m → Hinweis mit ist/soll', () => {
   const f = checkHoles(projWithHoles([withLength(holeAt(T, 0, 4), 250)])).find((x) => x.ruleId === 'B3')!;
@@ -37,17 +42,24 @@ test('C5 / gelöschter Bestand zählt nicht', () => {
   expect(checkHoles(projWith([h], [buildingAt(at)])).some((x) => x.ruleId === 'C5')).toBe(true);
   expect(checkHoles(projWith([h], [buildingAt(at, 5, { deleted: true })])).some((x) => x.ruleId === 'C5')).toBe(false);
 });
-test('SITE: Grün außerhalb des Geländes → Hinweis; ohne Gelände keine Prüfung', () => {
+const sq = (c: LngLat, d: number) => { const r = [destination(destination(c, 270, d), 180, d), destination(destination(c, 90, d), 180, d),
+  destination(destination(c, 90, d), 0, d), destination(destination(c, 270, d), 0, d)]; return [[...r, r[0]]]; };
+const siteOf = (d: number) => ({ type: 'Feature' as const, properties: { id: 's' }, geometry: { type: 'Polygon' as const, coordinates: sq(T, d) } });
+test('SITE: Grün außerhalb des Geländes → Hinweis am Grün; ohne Gelände keine Prüfung', () => {
   const h = holeAt(T, 0, 3);
-  const sq = (c: [number, number], d: number) => [[destination(destination(c, 270, d), 180, d), destination(destination(c, 90, d), 180, d),
-    destination(destination(c, 90, d), 0, d), destination(destination(c, 270, d), 0, d)]].map((r) => [...r, r[0]]);
-  const site = (d: number) => ({ type: 'Feature' as const, properties: { id: 's' }, geometry: { type: 'Polygon' as const, coordinates: sq(destination(T, 0, 85), d) } });
-  expect(checkHoles({ ...projWith([h]), site: [site(300)] }).some((x) => x.ruleId === 'SITE')).toBe(false);
-  expect(checkHoles({ ...projWith([h]), site: [site(60)] }).some((x) => x.ruleId === 'SITE')).toBe(true);
+  expect(checkHoles({ ...projWith([h]), site: [siteOf(300)] }).some((x) => x.ruleId === 'SITE')).toBe(false);
+  const f = checkHoles({ ...projWith([h]), site: [siteOf(165)] }).find((x) => x.ruleId === 'SITE')!;
+  expect(f).toBeTruthy(); expect(distM(f.at, h.green)).toBeLessThan(10);
   expect(checkHoles(projWith([h])).some((x) => x.ruleId === 'SITE')).toBe(false);
+});
+test('SITE: Sperrfläche auf der Spiellinie → Hinweis dort', () => {
+  const h = holeAt(T, 0, 4), blocked = feat('blocked', buildingAt(pointAtM(h, 100), 10).geometry);
+  const fs = checkHoles({ ...projWith([h], [blocked]), site: [siteOf(500)] }).filter((x) => x.ruleId === 'SITE');
+  expect(fs).toHaveLength(1); expect(distM(fs[0].at, pointAtM(h, 100))).toBeLessThan(15);
 });
 test('Override ändert Grenze', () => {
   const p = { ...projWithHoles([holeAt(T, 0, 4), holeAt(destination(T, 90, 55), 0, 4)]), ruleOverrides: { 'C1.minM': 50 } };
+  expect(checkHoles({ ...p, ruleOverrides: {} }).some((x) => x.ruleId === 'C1')).toBe(true);
   expect(checkHoles(p).some((x) => x.ruleId === 'C1')).toBe(false);
 });
 test('alle Regel-Texte existieren in de.ts', () => {
@@ -62,6 +74,54 @@ test('Performance: 36 Löcher × 2000 Objekte < 500 ms', () => {
   });
   const p = projWith(holes, ex);
   const t0 = performance.now(); checkHoles(p); const ms = performance.now() - t0;
-  console.log('perf ms', ms);
   expect(ms).toBeLessThan(500);
+});
+
+const E = (h: Hole, d: number) => destination(h.tee, 90, d); // east of the tee
+const box = (k: Parameters<typeof feat>[0], c: LngLat) => feat(k, buildingAt(c, 5).geometry);
+const vline = (c: LngLat) => feat('power_line', { type: 'LineString', coordinates: [destination(c, 180, 100), destination(c, 0, 40)] }); // near tee only (green circle would be closer otherwise)
+const NEAR_CASES: [string, number, (h: Hole, d: number) => ExistingFeature][] = [
+  ['C3', 50, (h, d) => buildingAt(destination(pointAtM(h, 220), 90, d + 5))],
+  ['C4', 30, (h, d) => buildingAt(destination(pointAtM(h, 100), 90, d + 5))],
+  ['C5', 25, (h, d) => buildingAt(E(h, d + 5))],
+  ['B4', 25, (h, d) => vline(E(h, d))],
+  ['B4', 27, (h, d) => feat('power_mast', { type: 'Point', coordinates: destination(pointAtM(h, 100), 90, d) })],
+  ['C17', 8, (h, d) => box('forest', E(h, d + 5))],
+  ['C18', 9, (h, d) => box('hedge', E(h, d + 5))],
+  ['C19', 6, (h, d) => treeAt(E(h, d))],
+  ['C20', 2, (h, d) => box('sand', E(h, d + 5))],
+  ['C21', 10, (h, d) => box('ditch', E(h, d + 5))],
+];
+test.each(NEAR_CASES)('%s: Grenze %i m — knapp drunter Hinweis, knapp drüber keiner', (rule, lim, mk) => {
+  const h = holeAt(T, 0, 4);
+  expect(checkHoles(projWith([h], [mk(h, lim - 1)])).some((x) => x.ruleId === rule)).toBe(true);
+  expect(checkHoles(projWith([h], [mk(h, lim + 1)])).some((x) => x.ruleId === rule)).toBe(false);
+});
+test('C2: Landezone 69 m von Nachbarbahn → Hinweis, 71 m → keiner', () => {
+  const a = holeAt(T, 0, 4);
+  expect(checkHoles(projWithHoles([a, holeAt(destination(T, 90, 69), 0, 4)])).some((x) => x.ruleId === 'C2')).toBe(true);
+  expect(checkHoles(projWithHoles([a, holeAt(destination(T, 90, 71), 0, 4)])).some((x) => x.ruleId === 'C2')).toBe(false);
+});
+test('B14 Grenze 30 m, B12 Grenzen 100 m / 30 m vor Grün', () => {
+  const h = holeAt(T, 0, 4), has = (r: string, e: ExistingFeature) => checkHoles(projWith([h], [e])).some((x) => x.ruleId === r);
+  expect(has('B14', publicPathAcross(h, 29))).toBe(false); expect(has('B14', publicPathAcross(h, 31))).toBe(true);
+  expect(has('B12', hedgeAcross(h, 99))).toBe(true); expect(has('B12', hedgeAcross(h, 101))).toBe(false);
+  expect(has('B12', hedgeAcross(h, 331))).toBe(true); expect(has('B12', hedgeAcross(h, 329))).toBe(false);
+});
+test('B12: mehrere Querungen → nächste verletzende wird gemeldet', () => {
+  const h = holeAt(T, 0, 4), g = lineAcross(h, 50).coordinates, g2 = lineAcross(h, 340).coordinates;
+  const hedge = feat('hedge', { type: 'MultiLineString', coordinates: [g2, g] });
+  const f = checkHoles(projWith([h], [hedge])).find((x) => x.ruleId === 'B12')!;
+  expect(f.vars.ist).toBe(50);
+});
+test('ein Finding je (Regel, Loch, Objekt) auch bei mehreren Abschlagspunkten', () => {
+  const h = holeAt(T, 0, 4);
+  expect(checkHoles(projWith([h], [buildingAt(E(h, 12))])).filter((x) => x.ruleId === 'C5')).toHaveLength(1);
+});
+test('findingKey sortiert Kopie, ruleValue Standard und Override', () => {
+  const ids = ['b', 'a'];
+  expect(findingKey('R', ids)).toBe('R:a+b'); expect(ids).toEqual(['b', 'a']);
+  const p = projWithHoles([]);
+  expect(ruleValue(p, 'C1', 'minM')).toBe(60);
+  expect(ruleValue({ ...p, ruleOverrides: { 'C1.minM': 50 } }, 'C1', 'minM')).toBe(50);
 });

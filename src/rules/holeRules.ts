@@ -13,7 +13,7 @@ type ZoneName = 'tee' | 'green' | 'landing' | 'line';
 interface H { h: Hole; segs: Seg[]; len: number; box: number[]; z: Record<ZoneName, Zone> }
 
 const GREEN_R = 15; // ponytail: green as circle of rx (conservative); exact ellipse not worth it
-const PRE_M = 100, STEP_M = 10;
+const STEP_M = 10;
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]];
 const x2 = (a: P, b: P) => a[0] * b[1] - a[1] * b[0];
 const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -111,6 +111,10 @@ export function checkHoles(p: Project): Finding[] {
   if (!holes.length) return [];
   const { toM, toLngLat } = localFrame(holes[0].tee);
   const out: Finding[] = [];
+  // prefilter margin: largest active distance limit (incl. overrides), at least 100 m
+  const preM = Math.max(100, ...['C1.minM', 'C2.minM', 'C3.minM', 'C4.minM', 'C5.minM', 'B4.axisM', 'B4.mastM', 'C17.minM','C20.minM', 'C21.minM']
+    .map((k) => ruleValue(p, k.split('.')[0], k.split('.')[1])),
+    ruleValue(p, 'C18', 'widthM') + ruleValue(p, 'C18', 'extraM'), ruleValue(p, 'C19', 'crownM') + ruleValue(p, 'C19', 'extraM'));
   const add = (ruleId: string, ids: string[], hs: Hole[], at: P, vars: Record<string, string | number>) =>
     out.push({ key: findingKey(ruleId, ids), ruleId, severity: RULES.find((r) => r.id === ruleId)!.severity, at: toLngLat(at),
       holeIds: hs.map((h) => h.id), messageKey: `rule${ruleId}Msg`, vars: { n: hs[0].number, m: hs[1]?.number ?? '', ...vars } });
@@ -135,7 +139,7 @@ export function checkHoles(p: Project): Finding[] {
   const sitePolys = p.site.map((f) => f.geometry.coordinates.map((r) => r.map((c) => toM(c as LngLat))));
   for (const H of hs) {
     const { h } = H;
-    const cand = objs.filter((o) => near(o.box, H.box, PRE_M));
+    const cand = objs.filter((o) => near(o.box, H.box, preM));
     for (const [rule, match, zones, soll] of NEAR) for (const o of cand) {
       if (!match(o)) continue;
       const lim = soll(p, o);
@@ -157,6 +161,7 @@ export function checkHoles(p: Project): Finding[] {
         for (const [c, d] of o.segs) { const t = hit(a, b, c, d); if (t !== null) xs.push({ s: acc + t * l, p: lerp(a, b, t) }); }
         acc += l;
       }
+      xs.sort((u, v) => u.s - v.s);
       if (o.kind === 'path' && o.pub) {
         const free = ruleValue(p, 'B14', 'freeM'), x = xs.find((q) => q.s > free);
         if (x) add('B14', [h.id, o.id], [h], x.p, { ist: Math.round(x.s), soll: free });
@@ -180,7 +185,7 @@ export function checkHoles(p: Project): Finding[] {
   // hole pairs
   for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) {
     const a = hs[i], b = hs[j], pair = [a.h.id, b.h.id];
-    if (!near(a.box, b.box, 100)) continue;
+    if (!near(a.box, b.box, preM)) continue;
     const c6 = min2(a.segs, b.segs);
     if (c6.d === 0) add('C6', pair, [a.h, b.h], c6.p, {});
     const skip = ruleValue(p, 'C1', 'skipM'), ta = trim(a.segs, skip, a.len - skip), tb = trim(b.segs, skip, b.len - skip);
