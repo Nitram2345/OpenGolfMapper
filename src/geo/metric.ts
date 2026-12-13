@@ -26,3 +26,15 @@ export function destination(a: LngLat, bearing: number, m: number): LngLat {
   const r = (bearing * Math.PI) / 180;
   return localFrame(a).toLngLat([m * Math.sin(r), m * Math.cos(r)]);
 }
+
+/** Distance from p to a polyline (metres, local frame around p). */
+export function distToLineM(p: LngLat, line: LngLat[]): number {
+  const f = localFrame(p), q = line.map(f.toM);
+  let best = Infinity;
+  for (let i = 0; i < q.length; i++) {
+    const [ax, ay] = q[i], [bx, by] = q[Math.min(i + 1, q.length - 1)], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}

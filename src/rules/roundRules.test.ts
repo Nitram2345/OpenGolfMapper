@@ -1,10 +1,10 @@
-import { test, expect } from 'vitest';
+import { test, expect, describe } from 'vitest';
 import { checkRound } from './roundRules';
 import { runChecks } from './findings';
 import { destination } from '../geo/metric';
-import { T, holeAt, withLength, projWithHoles } from '../test/holes';
+import { T, holeAt, withLength, projWithHoles, feat } from '../test/holes';
 import type { Hole, Par } from '../holes/model';
-import type { Project } from '../project/model';
+import type { ExistingFeature, Facility, Project } from '../project/model';
 
 const find = (p: Project, id: string) => checkRound(p).filter((x) => x.ruleId === id);
 /** n holes, spaced out, each a short walk apart, alternating directions to avoid C11 runs */
@@ -92,4 +92,28 @@ test('Nummernlücke 1→3: kein B8 über die Lücke, kein C11-Lauf', () => {
   expect(find(p, 'B8')).toHaveLength(0);
   const q = projWithHoles(Array.from({ length: 5 }, (_, i) => holeAt(destination(T, 90, i * 40), 0, 4)));
   expect(find({ ...q, holes: q.holes!.map((h, i) => ({ ...h, number: i < 2 ? i + 1 : i + 2 })) }, 'C11')).toHaveLength(0);
+});
+
+describe('B8: nächster der drei Abschläge, Weg-Zuschlag', () => {
+  const a = holeAt(T, 0, 4);
+  const at = (d: number, bearing = 0) => holeAt(destination(a.green, 90, d), bearing, 4);
+  const path = (d: number): ExistingFeature => feat('path', { type: 'LineString', coordinates: [a.green, destination(a.green, 90, d)] }, { public: true });
+  const golfpath = (d: number): Facility => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [a.green, destination(a.green, 90, d)] },
+    properties: { id: 'f1', kind: 'golfpath' } });
+  const proj = (b: Hole, extra: Partial<Project> = {}): Project => ({ ...projWithHoles([a, b]), ...extra });
+
+  test('vorderer Abschlag (70 m) zählt, nicht der hintere (130 m)', () => {
+    expect(find(proj(holeAt(destination(a.green, 90, 130), 270, 4)), 'B8')).toHaveLength(0);
+  });
+  test('100 m: ohne Weg gelb, mit Golfweg oder Bestandsweg nichts, gelöschter Weg zählt nicht', () => {
+    const b = at(100);
+    expect(find(proj(b), 'B8')).toHaveLength(1);
+    expect(find(proj(b, { facilities: [golfpath(100)] }), 'B8')).toHaveLength(0);
+    expect(find(proj(b, { existing: [path(100)] }), 'B8')).toHaveLength(0);
+    expect(find(proj(b, { existing: [{ ...path(100), properties: { ...path(100).properties, deleted: true } }] }), 'B8')).toHaveLength(1);
+  });
+  test('200 m mit Weg: gelb (soll 120), nicht rot', () => {
+    const f = find(proj(at(200), { facilities: [golfpath(200)] }), 'B8');
+    expect(f).toHaveLength(1); expect(f[0].severity).toBe('warn'); expect(f[0].messageKey).toBe('ruleB8PathMsg'); expect(f[0].vars.soll).toBe(120);
+  });
 });

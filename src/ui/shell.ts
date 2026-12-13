@@ -1,6 +1,6 @@
 import { t } from '../i18n/de';
 
-export type ToolId = 'pan' | 'site' | 'existing' | 'hole' | 'measure' | 'findings';
+export type ToolId = 'pan' | 'site' | 'existing' | 'facilities' | 'hole' | 'measure' | 'findings';
 
 export interface Shell {
   mapEl: HTMLElement;
@@ -24,10 +24,11 @@ export interface Shell {
   setFindings(open: number, hard: number, ignored: number, onOpen: () => void): void;
 }
 
-const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting' | 'toolHole' | 'toolMeasure' | 'toolFindings'][] = [
+const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting' | 'toolFacilities' | 'toolHole' | 'toolMeasure' | 'toolFindings'][] = [
   ['pan', '✋', 'toolPan'],
   ['site', '⬚', 'toolSite'],
   ['existing', '🏠', 'toolExisting'],
+  ['facilities', '🏠', 'toolFacilities'],
   ['hole', '⛳', 'toolHole'],
   ['measure', '📏', 'toolMeasure'],
   ['findings', '⚠', 'toolFindings'],

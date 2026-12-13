@@ -111,7 +111,7 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
   let timer: ReturnType<typeof setTimeout> | undefined;
   let last: unknown[] = [];
   let lastId = store.get().id;
-  const deps = (p: Project) => [p.holes, p.existing, p.site, p.ruleOverrides, p.target];
+  const deps = (p: Project) => [p.holes, p.existing, p.site, p.ruleOverrides, p.target, p.facilities];
   store.subscribe((p) => {
     // ignore/recheck changes only `ignored`: re-split without re-running the checks
     if (p.id !== lastId) { lastId = p.id; clearTimeout(timer); last = deps(p); return recompute(); } // load/import/new: no stale findings

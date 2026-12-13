@@ -69,6 +69,8 @@ Kartenbibliothek: **MapLibre GL JS** statt Leaflet – eingebaute Kartendrehung 
 1. **Umranden:** Werkzeug „Gelände“, Eckpunkte tippen. Mehrere getrennte Teilflächen erlaubt.
 2. **Bestand laden:** innerhalb der Fläche **plus 100 m Rand** (damit Häuser/Straßen direkt nebenan für C3–C5 zählen; *Designer-Entscheidung*) aus OSM: Gebäude, Gewässer, Gräben, Wege/Straßen, öffentliche Wege, Einzelbäume, Baumgruppen/Wald, Hecken, Sandflächen, Stromleitungen/Masten.
 3. **Bestand korrigieren:** Werkzeug „Bestand“ – Objekte ergänzen, löschen, ändern; **Sperrflächen** markieren.
+   - Werkzeug „Anlagen“ (geplant, getrennt vom Bestand): WC, Wetterschutzhaus, Clubhaus, Parkplatz, Driving-Range, Putting-/Chipping-Green, Golfweg; Regeln für Anlagen außer RANGE folgen in Plan 3 (Nutzerentscheidung 2026-12-13).
+   - Range-Hinweis: Driving-Range kleiner als 250 × 80 m (kleinstes umschließendes Rechteck) → gelber Hinweis (Nutzerentscheidung 2026-12-13).
 4. **Prüfung** (Ampel):
    - Fläche brutto und netto (ohne Gebäude, Gewässer und die Wegeflächen selbst – **ohne** C3-Puffer, der wird je Bahn geprüft); Wald zählt zur Nettofläche, wird aber gesondert ausgewiesen.
    - Richtwerte (Standard, änderbar): 9 Loch ≥ 25 ha, 18 Loch ≥ 50 ha, 27 Loch ≥ 75 ha; Par-3-Platz 9 Loch ≥ 8 ha.
@@ -114,7 +116,7 @@ Am Ende (und laufend einsehbar):
 - Signatur-Löcher: Anzahl und **Vielfalt** (gleichartige Merkmale zählen abnehmend).
 - Eingebundene Natur: genutzte bestehende Elemente.
 - Hinweise: offene und ignorierte Regeln (ignorierte mindern die Wertung).
-- Runde: Par-Mix (C10), Wege Grün→Abschlag (B8/C9), Abwechslung (C11: Richtungswechsel, keine zwei Par 3 hintereinander, Längenvariation), Zielwerte Länge/Par (B1/B2).
+- Runde: Par-Mix (C10), Wege Grün→Abschlag (B8/C9; gemessen bis zum nächsten der drei Abschläge, mit vorhandenem Weg Grenzwerte ×1,5 – Nutzerentscheidung 2026-12-13), Abwechslung (C11: Richtungswechsel, keine zwei Par 3 hintereinander, Längenvariation), Zielwerte Länge/Par (B1/B2).
 - Ergebnis als Gesamtwert plus Aufschlüsselung je Kriterium.
 
 ## 7. Bedienung und Layout
