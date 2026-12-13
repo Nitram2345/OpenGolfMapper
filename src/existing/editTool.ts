@@ -17,6 +17,7 @@ const ADD_LABEL: Record<string, string> = { tree: 'addTree', forest: 'addForest'
 export function createEditTool(store: Store<Project>, shell: Shell, draw: DrawController, map: maplibregl.Map) {
   let active = false;
   let mode: 'idle' | 'adding' | 'editing' = 'idle';
+  let adding: 'point' | 'line' | 'polygon' = 'point';
   let selected: string | null = null;
   let lastEmitted = '';
   const el = shell.panelEl;
@@ -38,8 +39,10 @@ export function createEditTool(store: Store<Project>, shell: Shell, draw: DrawCo
   const stopMode = () => { mode = 'idle'; draw.stop(); render(); };
   function add(kind: ExistingKind, shape: 'point' | 'line' | 'polygon') {
     mode = 'adding';
+    adding = shape;
     const done = (g: GeoJSON.Geometry) => {
       mode = 'idle';
+      draw.stop();
       store.set((p) => addExisting(p, g, kind));
       const f = store.get().existing.at(-1)!;
       select(f.properties.id);
@@ -53,7 +56,7 @@ export function createEditTool(store: Store<Project>, shell: Shell, draw: DrawCo
   function render() {
     if (mode !== 'idle') {
       el.innerHTML = `<p>${t(mode === 'adding' ? 'siteDrawHint' : 'editHint')}</p>
-        ${mode === 'adding' ? `<button data-a="done">${t('siteDone')}</button>` : ''}
+        ${mode === 'adding' && adding !== 'point' ? `<button data-a="done">${t('siteDone')}</button>` : ''}
         <button data-a="stop">${mode === 'adding' ? t('cancel') : t('siteDone')}</button>`;
       const done = el.querySelector<HTMLElement>('[data-a=done]');
       if (done) done.onclick = () => draw.finish();

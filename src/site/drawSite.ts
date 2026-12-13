@@ -63,6 +63,7 @@ export function createDrawController(map: maplibregl.Map): DrawController {
       begin();
       draw.setMode('polygon');
       onFinish = (id) => {
+        onFinish = undefined; // one-shot: a later tap must not re-fire this
         const g = draw.getSnapshotFeature(id)?.geometry as GeoJSON.Polygon | undefined;
         draw.clear();
         if (g && g.coordinates[0].length >= 4) onDone(g); // ring needs >= 3 points + closing point
@@ -72,6 +73,7 @@ export function createDrawController(map: maplibregl.Map): DrawController {
       begin();
       draw.setMode('point');
       onFinish = (id) => {
+        onFinish = undefined; // one-shot: a later tap must not re-fire this
         const g = draw.getSnapshotFeature(id)?.geometry as GeoJSON.Point | undefined;
         draw.clear();
         if (g) onDone(g);
@@ -81,6 +83,7 @@ export function createDrawController(map: maplibregl.Map): DrawController {
       begin();
       draw.setMode('linestring');
       onFinish = (id) => {
+        onFinish = undefined; // one-shot: a later tap must not re-fire this
         const g = draw.getSnapshotFeature(id)?.geometry as GeoJSON.LineString | undefined;
         draw.clear();
         if (g && g.coordinates.length >= 2) onDone(g);
