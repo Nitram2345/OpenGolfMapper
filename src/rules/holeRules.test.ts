@@ -89,6 +89,7 @@ const NEAR_CASES: [string, number, (h: Hole, d: number) => ExistingFeature][] = 
   ['C17', 8, (h, d) => box('forest', E(h, d + 5))],
   ['C18', 9, (h, d) => box('hedge', E(h, d + 5))],
   ['C19', 6, (h, d) => treeAt(E(h, d))],
+  ['C19', 6, (h, d) => treeAt(destination(h.green, 90, 15 + d))],
   ['C20', 2, (h, d) => box('sand', E(h, d + 5))],
   ['C21', 10, (h, d) => box('ditch', E(h, d + 5))],
 ];
@@ -124,4 +125,9 @@ test('findingKey sortiert Kopie, ruleValue Standard und Override', () => {
   const p = projWithHoles([]);
   expect(ruleValue(p, 'C1', 'minM')).toBe(60);
   expect(ruleValue({ ...p, ruleOverrides: { 'C1.minM': 50 } }, 'C1', 'minM')).toBe(50);
+});
+test('Prefilter deckt Grünradius und Override ab: C17 bei 120 m Grenze, Wald 110 m vom Grünzentrum', () => {
+  const h = holeAt(T, 0, 3), p = projWith([h], [box('forest', destination(h.green, 90, 115))]);
+  expect(checkHoles(p).some((x) => x.ruleId === 'C17')).toBe(false);
+  expect(checkHoles({ ...p, ruleOverrides: { 'C17.minM': 120 } }).some((x) => x.ruleId === 'C17')).toBe(true);
 });

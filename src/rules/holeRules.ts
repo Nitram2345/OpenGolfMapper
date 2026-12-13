@@ -111,10 +111,11 @@ export function checkHoles(p: Project): Finding[] {
   if (!holes.length) return [];
   const { toM, toLngLat } = localFrame(holes[0].tee);
   const out: Finding[] = [];
-  // prefilter margin: largest active distance limit (incl. overrides), at least 100 m
-  const preM = Math.max(100, ...['C1.minM', 'C2.minM', 'C3.minM', 'C4.minM', 'C5.minM', 'B4.axisM', 'B4.mastM', 'C17.minM','C20.minM', 'C21.minM']
+  // prefilter margin: largest active distance limit (incl. overrides), at least 100 m, plus green radius
+  const hedgeW = Math.max(ruleValue(p, 'C18', 'widthM'), ...p.existing.map((f) => f.properties.widthM ?? 0));
+  const preM = GREEN_R + Math.max(100, ...['C1.minM', 'C2.minM', 'C3.minM', 'C4.minM', 'C5.minM', 'B4.axisM', 'B4.mastM', 'C17.minM', 'C20.minM', 'C21.minM']
     .map((k) => ruleValue(p, k.split('.')[0], k.split('.')[1])),
-    ruleValue(p, 'C18', 'widthM') + ruleValue(p, 'C18', 'extraM'), ruleValue(p, 'C19', 'crownM') + ruleValue(p, 'C19', 'extraM'));
+    hedgeW / 2 + ruleValue(p, 'C18', 'extraM'), ruleValue(p, 'C19', 'crownM') + ruleValue(p, 'C19', 'extraM'));
   const add = (ruleId: string, ids: string[], hs: Hole[], at: P, vars: Record<string, string | number>) =>
     out.push({ key: findingKey(ruleId, ids), ruleId, severity: RULES.find((r) => r.id === ruleId)!.severity, at: toLngLat(at),
       holeIds: hs.map((h) => h.id), messageKey: `rule${ruleId}Msg`, vars: { n: hs[0].number, m: hs[1]?.number ?? '', ...vars } });
