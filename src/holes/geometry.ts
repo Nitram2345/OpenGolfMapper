@@ -72,6 +72,6 @@ export function fairwayPolygon(h: Hole): GeoJSON.Polygon {
 }
 
 export function landingZone(h: Hole): GeoJSON.LineString | null {
-  if (lengthM(h) < LANDING_M[0]) return null;
+  if (lengthM(h) <= LANDING_M[0]) return null;
   return { type: 'LineString', coordinates: slice(h, LANDING_M[0], Math.min(LANDING_M[1], lengthM(h))) };
 }

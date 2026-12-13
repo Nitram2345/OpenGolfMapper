@@ -1,0 +1,43 @@
+import type * as maplibregl from 'maplibre-gl';
+import { fairwayPolygon, greenPolygon, landingZone, playLine, teePoints } from './geometry';
+import type { Hole } from './model';
+
+type FC = GeoJSON.FeatureCollection;
+const fc = (features: GeoJSON.Feature[]): FC => ({ type: 'FeatureCollection', features });
+const feat = (geometry: GeoJSON.Geometry, properties: GeoJSON.GeoJsonProperties = {}): GeoJSON.Feature => ({ type: 'Feature', properties, geometry });
+
+function setOrAdd(map: maplibregl.Map, id: string, data: FC): void {
+  const s = map.getSource(id) as maplibregl.GeoJSONSource | undefined;
+  if (s) s.setData(data); else map.addSource(id, { type: 'geojson', data });
+}
+
+export function renderHoles(map: maplibregl.Map, holes: Hole[], opts: { selectedId: string | null; previewId?: string | null }): void {
+  const sel = holes.find((h) => h.id === opts.selectedId);
+  const data: Record<string, FC> = {
+    'ogm-holes-fairway': fc(holes.map((h) => feat(fairwayPolygon(h), { id: h.id, preview: h.id === opts.previewId }))),
+    'ogm-holes-green': fc(holes.map((h) => feat(greenPolygon(h), { id: h.id }))),
+    'ogm-holes-tees': fc(holes.flatMap((h) => teePoints(h).map((c) => feat({ type: 'Point', coordinates: c }, { id: h.id })))),
+    'ogm-holes-line': fc(holes.map((h) => feat(playLine(h), { id: h.id }))),
+    'ogm-holes-lz': fc(sel && landingZone(sel) ? [feat(landingZone(sel)!, { id: sel.id })] : []),
+    // label text goes through text-field from properties only (names are user data)
+    'ogm-holes-label': fc(holes.map((h) => feat({ type: 'Point', coordinates: h.tee }, { id: h.id, label: `${h.number} · P${h.par}` }))),
+    'ogm-holes-handles': fc(sel ? [
+      feat({ type: 'Point', coordinates: sel.tee }, { id: sel.id, role: 'tee', index: 0 }),
+      ...sel.bends.map((b, i) => feat({ type: 'Point', coordinates: b }, { id: sel.id, role: 'bend', index: i })),
+      feat({ type: 'Point', coordinates: sel.green }, { id: sel.id, role: 'green', index: 0 }),
+    ] : []),
+  };
+  for (const [id, d] of Object.entries(data)) setOrAdd(map, id, d);
+  if (map.getLayer('ogm-holes-fairway')) return;
+  map.addLayer({ id: 'ogm-holes-fairway', type: 'fill', source: 'ogm-holes-fairway',
+    paint: { 'fill-color': '#43a047', 'fill-opacity': ['case', ['get', 'preview'], 0.25, 0.45] } });
+  map.addLayer({ id: 'ogm-holes-green', type: 'fill', source: 'ogm-holes-green', paint: { 'fill-color': '#a5e887', 'fill-opacity': 0.9, 'fill-outline-color': '#1b5e20' } });
+  map.addLayer({ id: 'ogm-holes-line', type: 'line', source: 'ogm-holes-line', paint: { 'line-color': '#ffffff', 'line-width': 2, 'line-dasharray': [2, 2] } });
+  map.addLayer({ id: 'ogm-holes-lz', type: 'line', source: 'ogm-holes-lz', paint: { 'line-color': '#fdd835', 'line-width': 5, 'line-dasharray': [2, 1] } });
+  map.addLayer({ id: 'ogm-holes-tees', type: 'circle', source: 'ogm-holes-tees', paint: { 'circle-color': '#ffffff', 'circle-radius': 4, 'circle-stroke-color': '#333', 'circle-stroke-width': 1 } });
+  map.addLayer({ id: 'ogm-holes-label', type: 'symbol', source: 'ogm-holes-label',
+    layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, -1.4], 'text-allow-overlap': true },
+    paint: { 'text-color': '#ffffff', 'text-halo-color': '#1b5e20', 'text-halo-width': 2 } });
+  map.addLayer({ id: 'ogm-holes-handles', type: 'circle', source: 'ogm-holes-handles',
+    paint: { 'circle-radius': 9, 'circle-color': '#ffeb3b', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } });
+}

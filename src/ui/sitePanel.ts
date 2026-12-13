@@ -2,6 +2,7 @@ import { t } from '../i18n/de';
 import type { Project, Target } from '../project/model';
 import type { Store } from '../state/store';
 import { checkSite, rateTarget, type SiteCheck } from '../site/check';
+import { holeSummary } from '../holes/holeCard';
 import type { Shell } from './shell';
 
 const TARGETS: Target[] = [
@@ -18,7 +19,9 @@ export function createSitePanel(store: Store<Project>, shell: Shell) {
 
   const status = () => {
     const tg = store.get().target;
-    shell.statusEl.textContent = t('statusHoles', { n: 0, target: tg?.holes ?? '–' }) + (check ? ` · ${t('checkNet')} ${check.netHa.toFixed(1)} ha` : '');
+    const sum = holeSummary(store.get().holes ?? []);
+    const km = (sum.lengthM / 1000).toFixed(1).replace('.', ',');
+    shell.statusEl.textContent = t('statusHolesPar', { n: sum.count, target: tg?.holes ?? '–', par: sum.par, km }) + (check ? ` · ${t('checkNet')} ${check.netHa.toFixed(1)} ha` : '');
   };
   function render() {
     status();

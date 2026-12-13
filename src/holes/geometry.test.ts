@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import area from '@turf/area';
+import buffer from '@turf/buffer';
+import { lineString } from '@turf/helpers';
 import { newProject } from '../project/model';
 import { bearingDeg, destination, distM, type LngLat } from '../geo/metric';
 import { newHole, setPar, addBend, removeBend } from './model';
@@ -43,6 +45,12 @@ test('Landezone 180–260 m, kurze Bahn ohne', () => {
   expect(distM(tee, lz.coordinates[0] as LngLat)).toBeCloseTo(180, 0);
   expect(distM(tee, lz.coordinates[lz.coordinates.length - 1] as LngLat)).toBeCloseTo(260, 0);
   expect(landingZone(newHole(newProject(), tee, 0))).toBeNull();
+  expect(landingZone({ ...newHole(newProject(), tee, 0), green: destination(tee, 0, 180) })).toBeNull();
+});
+test('Fairway verjüngt zum Grün', () => {
+  const h = setPar(newHole(newProject(), tee, 0), 4);
+  const uniform = area(buffer(lineString([h.tee, ...h.bends, h.green]), 17.5, { units: 'meters' })!);
+  expect(area(fairwayPolygon(h))).toBeLessThan(uniform);
 });
 test('Fairway ungefähr 35 m breit', () => {
   const h = setPar(newHole(newProject(), tee, 0), 4);

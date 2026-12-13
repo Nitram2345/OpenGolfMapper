@@ -1,4 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
+import { renderHoles } from '../holes/holeLayers';
 import type { ExistingKind, Project } from '../project/model';
 
 const COLOR: Record<ExistingKind, string> = {
@@ -38,7 +39,9 @@ export function renderProject(map: maplibregl.Map, p: Project): void {
     if (s) s.setData(d);
     else map.addSource(id, { type: 'geojson', data: d });
   }
-  if (map.getLayer('ogm-site-mask')) return;
+  // ponytail: selection lives in Task 3's hole tool; it re-calls renderHoles with its selectedId
+  const holes = () => renderHoles(map, p.holes ?? [], { selectedId: null });
+  if (map.getLayer('ogm-site-mask')) return holes();
   const solid: maplibregl.ExpressionSpecification = ['!', DASHED];
   map.addLayer({ id: 'ogm-site-mask', type: 'fill', source: 'ogm-site-mask', paint: { 'fill-color': '#000', 'fill-opacity': 0.25 } });
   // ponytail: Sperrfläche rot halbtransparent + gestrichelt statt echter Schraffur (fill-pattern bräuchte ein Bild).
@@ -53,4 +56,5 @@ export function renderProject(map: maplibregl.Map, p: Project): void {
   map.addLayer({ id: 'ogm-sel-line', type: 'line', source: 'ogm-existing', filter: SEL_NONE, paint: { 'line-color': '#ffeb3b', 'line-width': 7, 'line-opacity': 0.8 } }, 'ogm-existing-line');
   map.addLayer({ id: 'ogm-sel-point', type: 'circle', source: 'ogm-existing', filter: SEL_NONE, paint: { 'circle-color': '#ffeb3b', 'circle-radius': 9, 'circle-opacity': 0.8 } }, 'ogm-existing-point');
   map.addLayer({ id: 'ogm-site-line', type: 'line', source: 'ogm-site', paint: { 'line-color': '#ffffff', 'line-width': 3 } });
+  holes();
 }

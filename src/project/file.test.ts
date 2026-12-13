@@ -36,4 +36,13 @@ describe('Löcher und Regelfelder', () => {
     const r = parseProjectFile(JSON.stringify(p));
     expect(r.ignored).toEqual(['a']); expect(r.ruleOverrides).toEqual({ C1: 50 });
   });
+  test('doppelte IDs, signature-Typ, Nummern lückenlos, ruleOverrides-Array', () => {
+    const id2 = '22222222-2222-4222-8222-222222222222', id3 = '33333333-3333-4333-8333-333333333333';
+    const p = { ...newProject(), ruleOverrides: [1, 2],
+      holes: [{ ...validHoleFixture, number: 5 }, { ...validHoleFixture, number: 6 },
+        { ...validHoleFixture, id: id2, number: 2, signature: 'ja' }, { ...validHoleFixture, id: id3, number: 9, signature: true }] };
+    const r = parseProjectFile(JSON.stringify(p));
+    expect(r.holes!.map((h) => [h.id, h.number])).toEqual([[validHoleFixture.id, 1], [id3, 2]]);
+    expect(r.ruleOverrides).toBeUndefined();
+  });
 });

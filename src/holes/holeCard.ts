@@ -1,0 +1,52 @@
+import type * as maplibregl from 'maplibre-gl';
+import { t } from '../i18n/de';
+import { bearingDeg } from '../geo/metric';
+import type { Project } from '../project/model';
+import type { Store } from '../state/store';
+import { lengthM } from './geometry';
+import { addBend, deleteHole, moveHoleNumber, removeBend, setPar, type Hole, type Par } from './model';
+
+export const holeSummary = (holes: Hole[]) => ({
+  count: holes.length,
+  par: holes.reduce((s, h) => s + h.par, 0),
+  lengthM: holes.reduce((s, h) => s + lengthM(h), 0),
+});
+
+export function createHoleCard(el: HTMLElement, store: Store<Project>, map: maplibregl.Map,
+  getSelected: () => string | null, onDeleted: () => void): { render(): void } {
+  const edit = (id: string, f: (h: Hole) => Hole) =>
+    store.set((p) => ({ ...p, holes: (p.holes ?? []).map((h) => (h.id === id ? f(h) : h)), updatedAt: new Date().toISOString() }));
+  const btn = (label: string, onclick: () => void, pressed?: boolean) => {
+    const b = document.createElement('button');
+    b.textContent = label; b.onclick = onclick;
+    if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed));
+    return b;
+  };
+  function render() {
+    el.replaceChildren();
+    const id = getSelected();
+    const h = (store.get().holes ?? []).find((x) => x.id === id);
+    if (!h) return;
+    const title = document.createElement('h3');
+    title.textContent = `${t('holeTitle', { n: h.number })} · ${Math.round(lengthM(h))} m`;
+    const pars = document.createElement('div');
+    ([3, 4, 5] as Par[]).forEach((par) => pars.append(btn(`Par ${par}`, () => edit(h.id, (x) => setPar(x, par)), h.par === par)));
+    const name = document.createElement('input');
+    name.maxLength = 60; name.value = h.name ?? ''; name.placeholder = t('holeName'); name.setAttribute('aria-label', t('holeName'));
+    name.onchange = () => edit(h.id, (x) => ({ ...x, name: name.value.trim() || undefined }));
+    const sig = btn(t('holeSignature'), () => edit(h.id, (x) => ({ ...x, signature: !x.signature })), !!h.signature);
+    const num = (dir: -1 | 1) => () =>
+      store.set((p) => ({ ...p, holes: moveHoleNumber(p.holes ?? [], h.id, dir), updatedAt: new Date().toISOString() }));
+    el.append(title, pars, name, sig,
+      btn(t('holeBendAdd'), () => edit(h.id, addBend)),
+      btn(t('holeBendRemove'), () => edit(h.id, (x) => (x.bends.length ? removeBend(x, x.bends.length - 1) : x))),
+      btn(t('holeNumUp'), num(-1)), btn(t('holeNumDown'), num(1)),
+      btn(t('holeAlign'), () => map.easeTo({ bearing: bearingDeg(h.tee, h.green) })),
+      btn(t('holeDelete'), () => {
+        if (!confirm(t('holeConfirmDelete', { n: h.number }))) return;
+        store.set((p) => ({ ...p, holes: deleteHole(p.holes ?? [], h.id), updatedAt: new Date().toISOString() }));
+        onDeleted();
+      }));
+  }
+  return { render };
+}
