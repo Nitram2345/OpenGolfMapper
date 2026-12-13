@@ -27,7 +27,7 @@ export interface Shell {
 const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting' | 'toolFacilities' | 'toolHole' | 'toolMeasure' | 'toolFindings'][] = [
   ['pan', '✋', 'toolPan'],
   ['site', '⬚', 'toolSite'],
-  ['existing', '🏠', 'toolExisting'],
+  ['existing', '🌳', 'toolExisting'],
   ['facilities', '🏠', 'toolFacilities'],
   ['hole', '⛳', 'toolHole'],
   ['measure', '📏', 'toolMeasure'],
