@@ -29,3 +29,10 @@ test('Ziehen = ein Undo-Schritt', () => {
   expect(s.get()).toEqual(before);
   expect(s.canUndo()).toBe(false);
 });
+test('Ziehen ohne Änderung erzeugt keinen Undo-Schritt', () => {
+  const s = createStore({ ...newProject(), holes: [newHole(newProject(), [13.1, 52.37], 0)] });
+  const before = s.get();
+  commitDrag(s, before, structuredClone(before));
+  expect(s.canUndo()).toBe(false);
+  expect(s.get()).toEqual(before);
+});

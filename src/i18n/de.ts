@@ -9,6 +9,7 @@ export const de = {
   toolSite: 'Gelände',
   toolExisting: 'Bestand',
   toolHole: 'Loch',
+  holePreview: 'Loch {n} · Par 3 · {m} m',
   holeHint: 'Auf die Karte tippen und in Spielrichtung ziehen.',
   undo: 'Zurück',
   redo: 'Wiederholen',
