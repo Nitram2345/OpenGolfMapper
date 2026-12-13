@@ -69,13 +69,17 @@ export function checkSite(p: Project): SiteCheck {
     const live = p.existing.filter((f) => !f.properties.deleted);
     const polys = (kinds: string[]): Area[] =>
       live.filter((f) => kinds.includes(f.properties.kind) && /Polygon$/.test(f.geometry.type)) as Area[];
+    // One invalid OSM geometry must not sink the whole check: skip it, keep the rest.
+    const safe = <T>(fn: () => T): T | null => { try { return fn(); } catch { return null; } };
     const paths = live
       .filter((f) => f.properties.kind === 'path' && /LineString$/.test(f.geometry.type))
-      .map((f) => buffer(f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString, (f.properties.widthM ?? DEFAULT_PATH_WIDTH_M) / 2, { units: 'meters' }) as Area);
-    const obstacles = uni([...polys(['building', 'water', 'blocked']), ...paths]);
-    const net = obstacles ? (difference(featureCollection([site, obstacles])) as Area | null) : site;
-    const forest = uni(polys(['forest']));
-    const forestIn = forest ? (intersect(featureCollection([site, forest])) as Area | null) : null;
+      .map((f) => safe(() => buffer(f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString, (f.properties.widthM ?? DEFAULT_PATH_WIDTH_M) / 2, { units: 'meters' }) as Area))
+      .filter((a): a is Area => !!a);
+    const unionSafe = (fs: Area[]): Area | null => fs.reduce<Area | null>((acc, f) => safe(() => uni(acc ? [acc, f] : [f])) ?? acc, null);
+    const obstacles = unionSafe([...polys(['building', 'water', 'blocked']), ...paths]);
+    const net = obstacles ? (safe(() => difference(featureCollection([site, obstacles])) as Area | null) ?? site) : site;
+    const forest = unionSafe(polys(['forest']));
+    const forestIn = forest ? safe(() => intersect(featureCollection([site, forest])) as Area | null) : null;
     return {
       grossHa: area(site) / 10000,
       netHa: net ? area(net) / 10000 : 0,

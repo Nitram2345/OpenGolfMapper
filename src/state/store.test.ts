@@ -14,3 +14,11 @@ test('history:false landet nicht im Undo', () => {
   const s = createStore({ n: 0 }); s.set(() => ({ n: 1 }), { history: false });
   expect(s.canUndo()).toBe(false);
 });
+test('werfender Subscriber stoppt die anderen nicht', () => {
+  const s = createStore(0);
+  const seen: number[] = [];
+  s.subscribe(() => { throw new Error('x'); });
+  s.subscribe((v) => seen.push(v));
+  s.set(() => 1);
+  expect(seen).toEqual([1]);
+});

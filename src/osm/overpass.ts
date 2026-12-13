@@ -19,13 +19,24 @@ export class OverpassError extends Error {
   }
 }
 
-export function buildOverpassQuery(site: GeoJSON.Feature<GeoJSON.Polygon>[], marginM = 100): string {
+function bboxOf(site: GeoJSON.Feature<GeoJSON.Polygon>[], marginM: number) {
   const pts = site.flatMap((f) => f.geometry.coordinates[0]);
   const lats = pts.map((p) => p[1]), lngs = pts.map((p) => p[0]);
   const dLat = marginM / M_PER_DEG;
   const s = Math.min(...lats) - dLat, n = Math.max(...lats) + dLat;
   const dLng = marginM / (M_PER_DEG * Math.cos(((s + n) / 2) * Math.PI / 180));
   const w = Math.min(...lngs) - dLng, e = Math.max(...lngs) + dLng;
+  return { s, w, n, e };
+}
+
+/** Area (ha) of the buffered bounding box the Overpass query covers. */
+export function queryBboxHa(site: GeoJSON.Feature<GeoJSON.Polygon>[], marginM = 100): number {
+  const { s, w, n, e } = bboxOf(site, marginM);
+  return ((n - s) * M_PER_DEG * (e - w) * M_PER_DEG * Math.cos(((s + n) / 2) * Math.PI / 180)) / 10000;
+}
+
+export function buildOverpassQuery(site: GeoJSON.Feature<GeoJSON.Polygon>[], marginM = 100): string {
+  const { s, w, n, e } = bboxOf(site, marginM);
   const bb = `(${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)})`;
   const q = (filter: string) => `nwr${filter}${bb};`;
   return `[out:json][timeout:60];(${[

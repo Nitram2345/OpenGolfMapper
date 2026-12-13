@@ -16,7 +16,9 @@ export function createStore<T>(initial: T, opts: { historyLimit?: number } = {})
   let past: T[] = [];
   let future: T[] = [];
   const subs = new Set<(s: T) => void>();
-  const emit = () => subs.forEach((fn) => fn(state));
+  const emit = () => subs.forEach((fn) => {
+    try { fn(state); } catch (e) { console.error(e); }
+  });
   return {
     get: () => state,
     set(updater, o) {

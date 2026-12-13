@@ -35,3 +35,9 @@ test('sich selbst schneidendes Polygon → errors, kein Throw', () => {
   expect(c.errors.length).toBeGreaterThan(0);
   expect(c.netHa).toBe(0);
 });
+test('ungültiges (NaN-)OSM-Polygon kippt die Prüfung nicht', () => {
+  const bad = { ...building100x100, properties: { ...building100x100.properties, id: 'bad' }, geometry: { type: 'Polygon', coordinates: [[[13.001, 52.001], [13.002, NaN], [13.002, 52.002], [13.001, 52.001]]] } as GeoJSON.Polygon };
+  const c = checkSite(projWithSite([rect(13, 52, 1000, 500)], [bad, building100x100]));
+  expect(c.errors).toEqual([]);
+  expect(c.netHa).toBeCloseTo(49, 0);
+});

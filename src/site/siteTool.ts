@@ -2,9 +2,8 @@ import { t } from '../i18n/de';
 import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import type { Shell } from '../ui/shell';
-import { loadExisting, mergeExisting, MAX_LOAD_HA, OverpassError } from '../osm/overpass';
+import { loadExisting, mergeExisting, queryBboxHa, MAX_LOAD_HA, OverpassError } from '../osm/overpass';
 import { loadSettings } from '../ui/settings';
-import { siteAreaHa } from './check';
 import type { createSitePanel } from '../ui/sitePanel';
 import { addSitePolygon, removeSitePolygon, updateSitePolygon, type DrawController } from './drawSite';
 
@@ -17,12 +16,14 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
 
   async function load() {
     const site = store.get().site;
-    const ha = siteAreaHa(site);
+    const ha = queryBboxHa(site);
+    const pid = store.get().id;
     if (ha > MAX_LOAD_HA && !confirm(t('confirmLargeLoad', { ha: Math.round(ha) }))) return;
     loading = true; error = ''; render();
     try {
       const osm = await loadExisting(site, undefined, loadSettings().overpassUrl);
-      store.set((p) => mergeExisting(p, osm));
+      if (store.get().id !== pid) shell.toast(t('loadDiscarded'));
+      else store.set((p) => mergeExisting(p, osm));
     } catch (e) {
       error = e instanceof OverpassError ? e.message : t('overpassBad');
     }
@@ -48,7 +49,7 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
       ${error ? `<p role="alert">${error} <button data-a="retry">${t('existingRetry')}</button></p>` : ''}
       ${store.get().existingLoadedAt ? `<p>${counts() || '–'}<br><small>${t('osmAttribution')}</small></p>` : ''}
       <ul>${store.get().site.map((f, i) =>
-        `<li>${t('sitePart', { n: i + 1 })} <button data-del="${f.properties.id}">${t('siteDelete')}</button></li>`).join('')}</ul>
+        `<li>${t('sitePart', { n: i + 1 })} <button data-del="${i}">${t('siteDelete')}</button></li>`).join('')}</ul>
       <div class="check-host"></div>`;
     panel.attach(el.querySelector('.check-host'));
     el.querySelector<HTMLElement>('[data-a=add]')!.onclick = () => {
@@ -63,7 +64,7 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
     el.querySelector<HTMLElement>('[data-a=load]')!.onclick = load;
     const retry = el.querySelector<HTMLElement>('[data-a=retry]');
     if (retry) retry.onclick = load;
-    el.querySelectorAll<HTMLElement>('[data-del]').forEach((b) => (b.onclick = () => store.set((p) => removeSitePolygon(p, b.dataset.del!))));
+    el.querySelectorAll<HTMLElement>('[data-del]').forEach((b) => (b.onclick = () => store.set((p) => removeSitePolygon(p, p.site[Number(b.dataset.del)]?.properties.id ?? ''))));
   }
   const edit = () => {
     draw.editPolygons(store.get().site, (id, poly) => store.set((p) => updateSitePolygon(p, id, poly)));

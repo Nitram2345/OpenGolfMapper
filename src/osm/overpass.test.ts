@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { newProject } from '../project/model';
 import { feat, square } from '../test/geo';
 import { osmHouseEdited, osmHouseNew, osmHouseOld, userTree } from '../test/fixtures';
-import { buildOverpassQuery, loadExisting, mergeExisting, OVERPASS_ENDPOINTS } from './overpass';
+import { buildOverpassQuery, loadExisting, mergeExisting, queryBboxHa, MAX_LOAD_HA, OVERPASS_ENDPOINTS } from './overpass';
 import { siteAreaHa } from '../site/check';
 
 test('Query mit 100 m Rand', () => {
@@ -82,4 +82,9 @@ test('Timer deckt res.json() ab: Abbruch beim Body-Lesen → timeout', async () 
     await vi.advanceTimersByTimeAsync(5 * 70_001);
     await assertion;
   } finally { vi.useRealTimers(); }
+});
+test('Bbox-Fläche statt Vereinigungsfläche: zwei ferne Quadrate', () => {
+  const two = [feat(square(13, 52, 0.005), 'a'), feat(square(13.2, 52.2, 0.005), 'b')];
+  expect(siteAreaHa(two)).toBeLessThan(MAX_LOAD_HA);
+  expect(queryBboxHa(two)).toBeGreaterThan(MAX_LOAD_HA);
 });

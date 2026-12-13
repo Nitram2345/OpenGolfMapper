@@ -18,3 +18,17 @@ test('leer/ungültig → null, neueres Schema → Fehler (kein Überschreiben)',
   expect(await loadLastProject(be(p))).toEqual(p);
   await expect(loadLastProject(be({ ...p, schema: 2 }))).rejects.toThrow();
 });
+
+test('flush schreibt ausstehende Änderung sofort', async () => {
+  const writes: unknown[] = [];
+  const be = { get: async () => undefined, set: async (_k: string, v: unknown) => { writes.push(v); } };
+  const store = createStore(newProject());
+  const a = createAutosave(store, be);
+  const n = writes.length;
+  a.flush();
+  expect(writes.length).toBe(n); // nichts ausstehend
+  store.set((p) => ({ ...p, name: 'X' }));
+  a.flush();
+  expect(writes.length).toBe(n + 1);
+  expect((writes.at(-1) as { name: string }).name).toBe('X');
+});

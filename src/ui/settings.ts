@@ -12,7 +12,9 @@ const DEFAULTS: Settings = { imagery: 'none', esriKey: '', overpassUrl: '' };
 
 export function loadSettings(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const o = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
+    const str = (k: keyof Settings): any => (typeof o[k] === 'string' ? o[k] : DEFAULTS[k]);
+    return { imagery: str('imagery'), esriKey: str('esriKey'), overpassUrl: str('overpassUrl') };
   } catch {
     return { ...DEFAULTS };
   }

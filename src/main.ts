@@ -33,6 +33,15 @@ map.on('load', () => {
   mapLoaded = true;
   render();
 });
+const lastErr = new Map<string, number>();
+map.on('error', (e) => {
+  const src = (e as { sourceId?: string }).sourceId;
+  if (!src) return;
+  const now = Date.now();
+  if (now - (lastErr.get(src) ?? 0) < 30_000) return;
+  lastErr.set(src, now);
+  shell.toast(t('mapSourceError', { src }));
+});
 shell.onSettings(() => openSettings((s) => applyImagery(map, s)));
 
 const store = createStore<Project>(newProject());
@@ -51,14 +60,15 @@ shell.onNew(() => confirm(t('confirmNew')) && store.replace(newProject()));
 shell.onExport(() => {
   const a = Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(new Blob([serializeProject(store.get())], { type: 'application/json' })),
-    download: `${store.get().name}.ogm.json`,
+    download: `${store.get().name.replace(/[^\w\- äöüÄÖÜß]/g, '_')}.ogm.json`,
   });
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 });
 shell.onImport(async (file) => {
   try {
-    store.replace(parseProjectFile(await file.text()));
+    const p = parseProjectFile(await file.text());
+    if (confirm(t('confirmImport'))) store.replace(p);
   } catch (e) {
     shell.toast(e instanceof ProjectFileError ? e.message : t('importInvalid'));
   }

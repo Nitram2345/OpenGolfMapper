@@ -24,17 +24,28 @@ export function createAutosave(
   store: Store<Project>,
   backend: KeyValueBackend = idb,
   onUnavailable?: () => void,
-): { status: 'ok' | 'unavailable' } {
-  const res: { status: 'ok' | 'unavailable' } = { status: 'ok' };
+): { status: 'ok' | 'unavailable'; flush(): void } {
+  const res: { status: 'ok' | 'unavailable'; flush(): void } = { status: 'ok', flush: () => {} };
   const fail = () => {
     res.status = 'unavailable';
     onUnavailable?.();
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   backend.set(KEY, store.get()).catch(fail); // availability probe
-  store.subscribe((p) => {
+  let pending = false;
+  res.flush = () => {
+    if (!pending) return;
+    pending = false;
     clearTimeout(timer);
-    timer = setTimeout(() => backend.set(KEY, p).catch(fail), 500);
+    backend.set(KEY, store.get()).catch(fail);
+  };
+  store.subscribe(() => {
+    pending = true;
+    clearTimeout(timer);
+    timer = setTimeout(res.flush, 500);
   });
+  // ponytail: IndexedDB write is async; best effort when the tab is closed or backgrounded.
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && res.flush());
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', res.flush);
   return res;
 }
