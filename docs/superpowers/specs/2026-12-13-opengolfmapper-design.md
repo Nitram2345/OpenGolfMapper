@@ -72,7 +72,7 @@ Kartenbibliothek: **MapLibre GL JS** statt Leaflet – eingebaute Kartendrehung 
 4. **Prüfung** (Ampel):
    - Fläche brutto und netto (ohne Gebäude, Gewässer und die Wegeflächen selbst – **ohne** C3-Puffer, der wird je Bahn geprüft); Wald zählt zur Nettofläche, wird aber gesondert ausgewiesen.
    - Richtwerte (Standard, änderbar): 9 Loch ≥ 25 ha, 18 Loch ≥ 50 ha, 27 Loch ≥ 75 ha; Par-3-Platz 9 Loch ≥ 8 ha.
-   - Formprüfung: Gibt es Korridore, in die eine Par-5-Länge (≥ 450 m, B3) plus Sicherheitsbreite passt?
+   - Formprüfung: Gibt es Korridore, in die ein Par 5 passt? Da ein Par 5 auch als Dogleg gespielt werden darf, genügt ein gerader Korridor von **350 × 60 m** (Planer-Vorgabe).
 5. **Öffentliche Wege:** Standard: alle OSM-Straßen/-Wege gelten als öffentlich, außer `access=private/no`; je Weg umschaltbar. *(Designer-Entscheidung)*
 6. **Ziel wählen:** 9 / 18 / 27 … Löcher. Bei Rot Hinweis, ignorierbar. Gewählte Lochzahl = Spielziel und Bewertungsgrundlage.
 

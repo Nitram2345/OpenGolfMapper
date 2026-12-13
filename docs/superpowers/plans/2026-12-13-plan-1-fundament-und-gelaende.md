@@ -369,7 +369,7 @@ test('Sperrfläche hinzufügen', () => {
 - Produces:
 ```ts
 export const HA_PER_LOOP = { standard: 25, par3: 8 } as const;   // Spec §6.1
-export const CORRIDOR = { standard: { lengthM: 450, widthM: 60 },  // B3 Par 5, C1
+export const CORRIDOR = { standard: { lengthM: 350, widthM: 60 },  // Par 5 als Dogleg (Planer), C1
                           par3:     { lengthM: 230, widthM: 60 } }; // B3 Par 3 max
 export interface SiteCheck { grossHa: number; netHa: number; forestHa: number;
   longestCorridorM: number; errors: string[] }
@@ -395,8 +395,8 @@ test('Gebäude und Weg mindern Netto, Wald nicht', () => {
   expect(c.forestHa).toBeCloseTo(4, 0);
 });
 test('Korridor: langes Rechteck ja, Quadrat nein', () => {
-  expect(corridorLength(rect(13, 52, 700, 120), 60)).toBeGreaterThan(450);
-  expect(corridorLength(rect(13, 52, 300, 300), 60)).toBeLessThan(450);
+  expect(corridorLength(rect(13, 52, 700, 120), 60)).toBeGreaterThan(350);
+  expect(corridorLength(rect(13, 52, 250, 250), 60)).toBeLessThan(350);
 });
 test('Ampel 18 Loch', () => {
   const ok = { grossHa: 60, netHa: 55, forestHa: 0, longestCorridorM: 600, errors: [] };
