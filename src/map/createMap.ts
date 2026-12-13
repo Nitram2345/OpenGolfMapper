@@ -1,5 +1,10 @@
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// MapLibre resolves its worker relative to its own module URL; Vite's dep
+// pre-bundling and production build don't copy that file, so hand it over explicitly.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+
+maplibregl.setWorkerUrl(workerUrl);
 
 export function createMap(container: HTMLElement): maplibregl.Map {
   const map = new maplibregl.Map({
