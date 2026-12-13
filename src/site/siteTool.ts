@@ -2,12 +2,36 @@ import { t } from '../i18n/de';
 import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import type { Shell } from '../ui/shell';
+import { loadExisting, mergeExisting, MAX_LOAD_HA, OverpassError } from '../osm/overpass';
+import { siteAreaHa } from './check';
 import { addSitePolygon, removeSitePolygon, updateSitePolygon, type DrawController } from './drawSite';
 
 export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawController) {
   let active = false;
   let drawing = false;
+  let loading = false;
+  let error = '';
   const el = shell.panelEl;
+
+  async function load() {
+    const site = store.get().site;
+    const ha = siteAreaHa(site);
+    if (ha > MAX_LOAD_HA && !confirm(t('confirmLargeLoad', { ha: Math.round(ha) }))) return;
+    loading = true; error = ''; render();
+    try {
+      const osm = await loadExisting(site);
+      store.set((p) => mergeExisting(p, osm));
+    } catch (e) {
+      error = e instanceof OverpassError ? e.message : t('overpassBad');
+    }
+    loading = false;
+    if (active) render();
+  }
+  const counts = () => {
+    const c: Record<string, number> = {};
+    for (const f of store.get().existing) c[f.properties.kind] = (c[f.properties.kind] ?? 0) + 1;
+    return Object.entries(c).map(([k, n]) => `${t(`kind_${k}` as 'kind_tree')}: ${n}`).join(', ');
+  };
 
   function render() {
     el.innerHTML = '';
@@ -17,6 +41,9 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
       return;
     }
     el.innerHTML = `<button data-a="add">${t('siteAdd')}</button>
+      <button data-a="load" ${store.get().site.length && !loading ? '' : 'disabled'}>${t(loading ? 'existingLoading' : 'existingLoad')}</button>
+      ${error ? `<p role="alert">${error} <button data-a="retry">${t('existingRetry')}</button></p>` : ''}
+      ${store.get().existingLoadedAt ? `<p>${counts() || '–'}<br><small>${t('osmAttribution')}</small></p>` : ''}
       <ul>${store.get().site.map((f, i) =>
         `<li>${t('sitePart', { n: i + 1 })} <button data-del="${f.properties.id}">${t('siteDelete')}</button></li>`).join('')}</ul>`;
     el.querySelector<HTMLElement>('[data-a=add]')!.onclick = () => {
@@ -28,6 +55,9 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
       });
       render();
     };
+    el.querySelector<HTMLElement>('[data-a=load]')!.onclick = load;
+    const retry = el.querySelector<HTMLElement>('[data-a=retry]');
+    if (retry) retry.onclick = load;
     el.querySelectorAll<HTMLElement>('[data-del]').forEach((b) => (b.onclick = () => store.set((p) => removeSitePolygon(p, b.dataset.del!))));
   }
   const edit = () => {

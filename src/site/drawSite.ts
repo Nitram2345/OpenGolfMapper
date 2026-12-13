@@ -22,7 +22,7 @@ export interface DrawController {
 }
 
 export function createDrawController(map: maplibregl.Map): DrawController {
-  const polygon = new TerraDrawPolygonMode();
+  const polygon = new TerraDrawPolygonMode({ keyEvents: { finish: 'Enter', cancel: 'Escape' } });
   const draw = new TerraDraw({
     adapter: new TerraDrawMapLibreGLAdapter({ map }),
     modes: [
@@ -35,27 +35,31 @@ export function createDrawController(map: maplibregl.Map): DrawController {
   let started = false;
   let onFinish: ((id: string, action: string) => void) | undefined;
   draw.on('finish', (id, ctx) => onFinish?.(String(id), ctx.action));
-  const begin = () => {
+  const start = () => {
     if (!started) { draw.start(); started = true; }
+  };
+  const begin = () => {
+    start();
     onFinish = undefined;
     draw.clear();
   };
   const sig = (fs: { id?: unknown; geometry: GeoJSON.Geometry }[]) =>
     JSON.stringify(fs.map((f) => [f.id, (f.geometry as GeoJSON.Polygon).coordinates]).sort());
 
-  return {
+  let pending: (() => void) | undefined;
+  const api: DrawController = {
     startPolygon(_purpose, onDone) {
       begin();
       draw.setMode('polygon');
       onFinish = (id) => {
         const g = draw.getSnapshotFeature(id)?.geometry as GeoJSON.Polygon | undefined;
         draw.clear();
-        if (g) onDone(g);
+        if (g && g.coordinates[0].length >= 4) onDone(g); // ring needs >= 3 points + closing point
       };
     },
     finish: () => polygon.onKeyUp({ key: 'Enter', heldKeys: [], preventDefault() {} }),
     editPolygons(features, onChange) {
-      if (!started) { draw.start(); started = true; }
+      start();
       onFinish = (id, action) => {
         if (action === 'draw') return;
         const f = draw.getSnapshotFeature(id);
@@ -69,10 +73,23 @@ export function createDrawController(map: maplibregl.Map): DrawController {
       if (draw.getMode() !== 'select') draw.setMode('select');
     },
     stop() {
+      pending = undefined;
       onFinish = undefined;
       if (!started) return;
       draw.clear();
       draw.setMode('static');
     },
+  };
+  // draw.start() needs a loaded style: until the map's 'load' event, defer (latest call wins).
+  const gate = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A) => {
+    if (map.loaded()) return fn(...a);
+    if (!pending) map.once('load', () => { const f = pending; pending = undefined; f?.(); });
+    pending = () => fn(...a);
+  };
+  return {
+    startPolygon: gate(api.startPolygon),
+    finish: api.finish,
+    editPolygons: gate(api.editPolygons),
+    stop: api.stop,
   };
 }
