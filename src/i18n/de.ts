@@ -24,6 +24,11 @@ export const de = {
   menuImport: 'Importieren',
   projectName: 'Projektname',
   confirmNew: 'Neues Projekt anlegen? Das aktuelle Projekt wird ersetzt (vorher exportieren, wenn nötig).',
+  siteAdd: 'Fläche hinzufügen',
+  siteDone: 'Fertig',
+  siteDelete: 'Löschen',
+  sitePart: 'Teilfläche {n}',
+  siteDrawHint: 'Punkte antippen. Zum Abschluss den ersten Punkt antippen oder „Fertig“ drücken.',
   esriKeyHint: 'Der Schlüssel wird nur in diesem Browser gespeichert.',
 };
 

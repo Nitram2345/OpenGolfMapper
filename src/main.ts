@@ -7,18 +7,34 @@ import { loadSettings, openSettings } from './ui/settings';
 import { createStore } from './state/store';
 import { newProject, type Project } from './project/model';
 import { createAutosave, loadLastProject } from './project/storage';
+import { renderProject } from './map/projectLayers';
+import { createDrawController } from './site/drawSite';
+import { createSiteTool } from './site/siteTool';
 import { parseProjectFile, ProjectFileError, serializeProject } from './project/file';
 
 document.title = t('appTitle');
-const shell = createShell(document.getElementById('app')!, (id) => shell.setActiveTool(id));
+let siteTool: ReturnType<typeof createSiteTool>;
+const shell = createShell(document.getElementById('app')!, (id) => {
+  shell.setActiveTool(id);
+  siteTool?.exit();
+  if (id === 'site') siteTool?.enter();
+});
 shell.setActiveTool('pan');
 const map = createMap(shell.mapEl);
-map.on('load', () => applyImagery(map, loadSettings()));
+let mapLoaded = false;
+const render = () => mapLoaded && renderProject(map, store.get());
+map.on('load', () => {
+  applyImagery(map, loadSettings());
+  mapLoaded = true;
+  render();
+});
 shell.onSettings(() => openSettings((s) => applyImagery(map, s)));
 
 const store = createStore<Project>(newProject());
 shell.onUndo(() => store.undo());
 shell.onRedo(() => store.redo());
+siteTool = createSiteTool(store, shell, createDrawController(map));
+store.subscribe(render);
 store.subscribe((p) => {
   shell.setUndoState(store.canUndo(), store.canRedo());
   shell.setProjectName(p.name);
@@ -42,7 +58,11 @@ shell.onImport(async (file) => {
 });
 
 // Load the last project before autosave starts, so it can't be overwritten by the blank one.
-loadLastProject().then((p) => {
-  store.replace(p ?? store.get());
-  createAutosave(store, undefined, () => (shell.statusEl.textContent = t('autosaveUnavailable')));
-});
+// If the read fails, autosave stays off (it would replace the saved project with a blank one).
+loadLastProject().then(
+  (p) => {
+    store.replace(p ?? store.get());
+    createAutosave(store, undefined, () => (shell.statusEl.textContent = t('autosaveUnavailable')));
+  },
+  () => (shell.statusEl.textContent = t('autosaveUnavailable')),
+);

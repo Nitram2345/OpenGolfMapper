@@ -1,16 +1,21 @@
 import { get, set } from 'idb-keyval';
 import type { Store } from '../state/store';
 import type { Project } from './model';
+import { validateProject } from './file';
 
 export type KeyValueBackend = { get(k: string): Promise<unknown>; set(k: string, v: unknown): Promise<void> };
 
 const KEY = 'ogm.project.last';
 const idb: KeyValueBackend = { get: (k) => get(k), set: (k, v) => set(k, v) };
 
+/** Resolves null if nothing (valid) is saved; rejects if the read itself failed. */
 export async function loadLastProject(backend: KeyValueBackend = idb): Promise<Project | null> {
+  const rec = await backend.get(KEY);
+  if (rec === undefined) return null;
   try {
-    return ((await backend.get(KEY)) as Project | undefined) ?? null;
-  } catch {
+    return validateProject(rec);
+  } catch (e) {
+    if ((rec as { schema?: number })?.schema! > 1) throw e; // newer schema: don't overwrite it
     return null;
   }
 }
