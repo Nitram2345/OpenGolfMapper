@@ -1,6 +1,6 @@
 # OpenGolfMapper – Design
 
-Stand: 2026-12-13 · Status: Entwurf zur Freigabe
+Stand: 2026-12-13 · Status: freigegeben
 
 ## 1. Absicht
 
@@ -53,6 +53,7 @@ Kartenbibliothek: **MapLibre GL JS** statt Leaflet – eingebaute Kartendrehung 
 ## 5. Technik (entschieden)
 
 - **PWA** (installierbar, App-Shell offline), Build mit **Vite**, Sprache **TypeScript**.
+- **Hosting:** GitHub Pages aus öffentlichem Repo `Nitram2345/OpenGolfMapper`, Deployment per GitHub Actions (Pages-Source „GitHub Actions“). Vite `base: '/OpenGolfMapper/'`, PWA-Manifest `start_url`/`scope` passend. URL: `https://nitram2345.github.io/OpenGolfMapper/`.
 - **MapLibre GL JS** für Karte und Darstellung.
 - **Hintergrundkarte:** OpenFreeMap (OSM-Vektorkacheln, ohne Schlüssel).
 - **Luftbild:** umschaltbar. **Esri World Imagery** nur mit **eigenem Schlüssel des Nutzers** (in den Einstellungen eintragbar, lokal gespeichert; Esri verlangt Konto/Key, Gratis-Kontingent). Ohne Schlüssel: Kartenansicht plus frei zugängliche WMS/WMTS-Quellen (z. B. Landesvermessungen DE wie LGB Brandenburg DOP, basemap.de). Weitere Quellen ergänzbar.
