@@ -115,6 +115,21 @@ export const de = {
   ruleC21Msg: 'Loch {n}: Abschlag/Grün {ist} m vom Graben, mind. {soll} m',
   ruleSITETitle: 'Innerhalb des Geländes', ruleSITEReason: 'Abschlag, Grün und Spiellinie gehören ins Gelände, nicht in Sperrflächen.',
   ruleSITEMsg: 'Loch {n}: außerhalb des Geländes oder in einer Sperrfläche',
+  ruleB8Title: 'Weg zwischen Grün und nächstem Abschlag', ruleB8Reason: 'Kurze Wege: über 80 m auffällig, über 180 m zu weit.',
+  ruleB8Msg: 'Loch {n} → {m}: {ist} m Weg, empfohlen höchstens {soll} m',
+  ruleLOOPTitle: 'Schleife: Länge und Par', ruleLOOPReason: 'Eine 9er-Schleife hat üblicherweise 2.900–3.100 m und Par 35–37.',
+  ruleLOOPMsg: 'Schleife ab Loch {n}: {ist} m, Par {par}; üblich {soll}',
+  ruleC10Title: 'Par-Mix der Schleife', ruleC10Reason: 'Je 9 Löcher: 2–3 Par 3, 4–5 Par 4, 1–3 Par 5.',
+  ruleC10Msg: 'Schleife ab Loch {n}: {ist}, üblich {soll}',
+  ruleC11Title: 'Abwechslung', ruleC11Reason: 'Keine zwei Par 3 hintereinander, höchstens 3 Bahnen nacheinander in ähnlicher Richtung (±30°).',
+  ruleC11Msg: 'Loch {n} und {m}: zwei Par 3 hintereinander',
+  ruleC11DirMsg: 'Löcher {n}–{m}: {ist} Bahnen nacheinander in ähnlicher Richtung, höchstens {soll}',
+  ruleB10Title: 'Signatur-Löcher', ruleB10Reason: 'Mindestens 6 benannte Signatur-Löcher bei 18 Loch (anteilig je Ziel).',
+  ruleB10Msg: '{ist} benannte Signatur-Löcher, mind. {soll}',
+  ruleB1Title: 'Gesamtlänge', ruleB1Reason: 'Eine 18-Loch-Runde hat üblicherweise 5.800–6.200 m.',
+  ruleB1Msg: 'Gesamtlänge {ist} m, üblich {soll} m',
+  ruleB2Title: 'Gesamt-Par', ruleB2Reason: 'Eine 18-Loch-Runde hat üblicherweise Par 71–72.',
+  ruleB2Msg: 'Gesamt-Par {ist}, üblich {soll}',
 };
 
 export function t(key: keyof typeof de, vars?: Record<string, string | number>): string {

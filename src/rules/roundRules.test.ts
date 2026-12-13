@@ -1,0 +1,71 @@
+import { test, expect } from 'vitest';
+import { checkRound } from './roundRules';
+import { runChecks } from './findings';
+import { destination } from '../geo/metric';
+import { T, holeAt, withLength, projWithHoles } from '../test/holes';
+import type { Hole, Par } from '../holes/model';
+import type { Project } from '../project/model';
+
+const find = (p: Project, id: string) => checkRound(p).filter((x) => x.ruleId === id);
+/** n holes, spaced out, each a short walk apart, alternating directions to avoid C11 runs */
+const course = (pars: Par[], lenOf?: (par: Par) => number): Hole[] => pars.map((par, i) => {
+  const h = holeAt(destination(T, 90, i * 40), i % 2 ? 180 : 0, par);
+  return lenOf ? withLength(h, lenOf(par)) : h;
+});
+const nine: Par[] = [4, 4, 3, 4, 5, 4, 3, 4, 5]; // par 36
+
+test('B8: 120 m Weg → gelb, 200 m → rot', () => {
+  const a = holeAt(T, 0, 4);
+  for (const [d, sev] of [[120, 'warn'], [200, 'hard']] as const) {
+    const b = holeAt(destination(a.green, 90, d), 0, 4);
+    const f = find(projWithHoles([a, b]), 'B8');
+    expect(f).toHaveLength(1); expect(f[0].severity).toBe(sev);
+    expect(f[0].key).toMatch(/^B8:/);
+  }
+  expect(find(projWithHoles([a, holeAt(destination(a.green, 90, 50), 0, 4)]), 'B8')).toHaveLength(0);
+});
+test('C11: zwei Par 3 hintereinander → Hinweis', () => {
+  const p = projWithHoles([holeAt(T, 0, 3), holeAt(destination(T, 90, 40), 180, 3)]);
+  expect(find(p, 'C11')).toHaveLength(1);
+  expect(find({ ...p, target: { holes: 18, profile: 'par3' } }, 'C11')).toHaveLength(0);
+});
+test('C11: 4 Bahnen in ähnlicher Richtung → ein Hinweis, 3 nicht', () => {
+  const mk = (n: number) => projWithHoles(Array.from({ length: n }, (_, i) => holeAt(destination(T, 90, i * 40), i * 9, 4)));
+  expect(find(mk(3), 'C11')).toHaveLength(0);
+  const f = find(mk(4), 'C11');
+  expect(f).toHaveLength(1); expect(f[0].holeIds).toHaveLength(4); expect(f[0].messageKey).toBe('ruleC11DirMsg');
+});
+test('LOOP: 9 Löcher Par 33 → Hinweis mit ist 33, soll 35–37', () => {
+  const p = projWithHoles(course([4, 4, 3, 4, 4, 3, 4, 4, 3]));
+  const f = find(p, 'LOOP');
+  expect(f).toHaveLength(1); expect(f[0].vars.par).toBe(33); expect(f[0].vars.soll).toContain('35–37');
+  expect(f[0].key).toBe('LOOP:loop1');
+});
+test('unvollständige Schleife → keine LOOP/C10-Meldung', () => {
+  const p = projWithHoles(course([4, 4, 3, 4, 4, 3, 4, 4]));
+  expect(find(p, 'LOOP')).toHaveLength(0); expect(find(p, 'C10')).toHaveLength(0);
+});
+test('C10: 5 Par 3 in der Schleife → Hinweis', () => {
+  expect(find(projWithHoles(course([3, 4, 3, 4, 3, 4, 3, 4, 3])), 'C10')).toHaveLength(1);
+  expect(find(projWithHoles(course(nine)), 'C10')).toHaveLength(0);
+});
+test('B10: Ziel 18, 18 Löcher, 4 Signatur → Hinweis; unbenannt zählt nicht', () => {
+  const hs = course([...nine, ...nine]).map((h, i) => ({ ...h, signature: i < 5, name: i < 4 ? `L${i}` : ' ' }));
+  const p = { ...projWithHoles(hs), target: { holes: 18 as const, profile: 'standard' as const } };
+  const f = find(p, 'B10');
+  expect(f).toHaveLength(1); expect(f[0].vars).toMatchObject({ ist: 4, soll: 6 });
+  expect(find({ ...p, holes: p.holes!.slice(0, 17) }, 'B10')).toHaveLength(0);
+  expect(find({ ...p, target: undefined }, 'B10')).toHaveLength(0);
+});
+test('B1/B2: nur bei Ziel 18 mit 18 Löchern; par3-Profil überspringt', () => {
+  const t18 = { holes: 18 as const, profile: 'standard' as const };
+  const base = projWithHoles(course([...nine, ...nine], () => 300)); // 5400 m, par 72
+  const p = { ...base, target: t18 };
+  expect(find(p, 'B1')).toHaveLength(1); expect(find(p, 'B2')).toHaveLength(0);
+  expect(find({ ...p, target: { ...t18, profile: 'par3' as const } }, 'B1')).toHaveLength(0);
+  expect(find({ ...p, holes: p.holes!.slice(0, 17) }, 'B1')).toHaveLength(0);
+  expect(find({ ...p, target: undefined }, 'B1')).toHaveLength(0);
+  const low = { ...p, holes: p.holes!.map((h, i) => (i === 0 ? { ...h, par: 3 as const } : h)).map((h, i) => (i === 1 ? { ...h, par: 3 as const } : h)) };
+  expect(find(low, 'B2')).toHaveLength(1); // par 70
+  expect(runChecks(p).some((x) => x.ruleId === 'B1')).toBe(true);
+});

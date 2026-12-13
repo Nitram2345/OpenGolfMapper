@@ -23,6 +23,13 @@ export const RULES: RuleDef[] = [
   r('C20', { minM: 2 }),
   r('C21', { minM: 10 }),
   r('SITE'),
+  r('B8', { warnM: 80, hardM: 180 }),
+  r('LOOP', { minM: 2900, maxM: 3100, parMin: 35, parMax: 37 }),
+  r('C10', { p3Min: 2, p3Max: 3, p4Min: 4, p4Max: 5, p5Min: 1, p5Max: 3 }),
+  r('C11', { maxRun: 3, angleDeg: 30 }),
+  r('B10', { per18: 6 }),
+  r('B1', { minM: 5800, maxM: 6200 }),
+  r('B2', { minPar: 71, maxPar: 72 }),
 ];
 
 export function ruleValue(p: Project, ruleId: string, key: string): number {
