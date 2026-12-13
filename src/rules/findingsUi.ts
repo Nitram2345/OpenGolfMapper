@@ -23,7 +23,7 @@ function ensureLayers(map: maplibregl.Map, open: Finding[]): void {
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', props: Partial<HTMLElementTagNameMap[K]> = {}): HTMLElementTagNameMap[K] =>
   Object.assign(document.createElement(tag), { textContent: text }, props);
 
-export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, shell: Shell, isMapReady: () => boolean): { refresh(): void; setMarkersHidden(h: boolean): void; setPanelActive(on: boolean): void } {
+export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, shell: Shell, isMapReady: () => boolean, selectFindings: () => void, leaveFindings: () => void): { refresh(): void; setMarkersHidden(h: boolean): void; setPanelActive(on: boolean): void } {
   let all: Finding[] = [];
   const split = () => splitFindings(all, store.get().ignored ?? []);
   const msg = (f: Finding) => t(f.messageKey as Parameters<typeof t>[0], f.vars);
@@ -65,7 +65,7 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
         li.append(el('button', `${f.severity === 'hard' ? '● ' : ''}${ruleTitle(f)}: ${msg(f)}`, { className: `entry ${f.severity === 'hard' ? 'hard' : ''}`,
           onclick: () => { sel = f.key; ignoring = null; map.easeTo({ center: f.at, zoom: Math.max(map.getZoom(), 17) }); render(); } }));
         const rule = RULES.find((r) => r.id === f.ruleId)!;
-        if (isIgnored) li.append(el('small', store.get().ignoreReasons?.[f.key] ?? t('findingsNoReason')));
+        if (isIgnored) li.append(el('small', store.get().ignoreReasons?.[f.key] || t('findingsNoReason')));
         if (sel === f.key) {
           li.append(el('p', T(rule.reasonKey)));
           if (rule.noteKey) li.append(el('p', T(rule.noteKey)));
@@ -83,7 +83,12 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
     section(t('findingsIgnored'), ignored, true);
     return root;
   }
+  let sig = '';
   function render() {
+    // skip identical rebuilds (store/recompute ticks) so focus and scroll in the reason chooser survive
+    const s = JSON.stringify([sel, ignoring, panelOn, dlg.open, all.map((f) => [f.key, f.severity, msg(f)]), store.get().ignored, store.get().ignoreReasons]);
+    if (s === sig) return;
+    sig = s;
     if (panelOn) shell.panelEl.replaceChildren(list());
     if (dlg.open) dlg.replaceChildren(list(), closeBtn());
   }
@@ -115,12 +120,16 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
     timer = setTimeout(() => { last = deps(store.get()); recompute(); }, 300);
   });
 
+  const wideMq = matchMedia('(min-width: 1024px)');
+  wideMq.addEventListener('change', () => { if (!wideMq.matches && panelOn) leaveFindings(); });
   map.on('click', SRC, (e) => {
     if (shell.activeTool() !== 'pan' && !panelOn) return;
+    const wide = wideMq.matches;
     const k = e.features?.[0]?.properties?.key as string | undefined;
     if (!k) return;
     sel = k; ignoring = null;
-    if (!panelOn && !dlg.open) dlg.showModal();
+    if (wide && !panelOn) selectFindings(); // Layout A: the list lives in the side panel
+    else if (!wide && !dlg.open) dlg.showModal();
     render(); reveal();
   });
   map.on('mouseenter', SRC, () => { if ((shell.activeTool() === 'pan' || panelOn)) map.getCanvas().style.cursor = 'pointer'; });
@@ -128,5 +137,5 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
   last = deps(store.get());
   recompute();
   return { refresh: recompute, setMarkersHidden: (h) => { hidden = h; applyHidden(); },
-    setPanelActive: (on) => { panelOn = on; if (on) render(); else shell.panelEl.replaceChildren(); } };
+    setPanelActive: (on) => { panelOn = on; sig = ''; if (on) render(); else shell.panelEl.replaceChildren(); } };
 }

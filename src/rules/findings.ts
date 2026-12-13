@@ -14,8 +14,9 @@ export const runChecks = (p: Project): Finding[] => [...checkHoles(p), ...checkR
 const ignorable = (ruleId: string) => RULES.find((r) => r.id === ruleId)?.ignorable !== false;
 const touch = (p: Project, ignored: string[], ignoreReasons: Record<string, string>): Project =>
   ({ ...p, ignored, ignoreReasons, updatedAt: new Date().toISOString() });
+// ponytail: only the key is known here; ruleId is its prefix (see findingKey)
 export const ignoreFinding = (p: Project, key: string, reason: string): Project =>
-  ignorable(key.split(':')[0]) ? touch(p, (p.ignored ?? []).includes(key) ? p.ignored! : [...(p.ignored ?? []), key],
+  reason.trim() && ignorable(key.split(':')[0]) ? touch(p, (p.ignored ?? []).includes(key) ? p.ignored! : [...(p.ignored ?? []), key],
     { ...p.ignoreReasons, [key]: reason.trim().slice(0, 200) }) : p;
 export const unignoreFinding = (p: Project, key: string): Project => {
   const { [key]: _, ...rest } = p.ignoreReasons ?? {};

@@ -69,7 +69,7 @@ siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell));
 editTool = createEditTool(store, shell, draw, map);
 holeTool = createHoleTool(store, shell, map, () => selectTool('pan'));
 measureTool = createMeasureTool(map, shell, () => selectTool('pan'));
-findings = createFindingsUi(map, store, shell, () => mapLoaded);
+findings = createFindingsUi(map, store, shell, () => mapLoaded, () => selectTool('findings'), () => selectTool('pan'));
 shell.onRules(createRulesDialog(store, shell));
 store.subscribe(render);
 store.subscribe((p) => {

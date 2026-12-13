@@ -36,3 +36,7 @@ test('B3MAX ist nicht ignorierbar', () => {
   expect(splitFindings([f], [f.key]).open).toEqual([f]);
   expect(splitFindings([f], [f.key]).ignored).toEqual([]);
 });
+test('leerer Grund wird abgelehnt', () => {
+  const p = projWithHoles([]) as Project;
+  expect(ignoreFinding(p, 'X:a', '  ')).toBe(p);
+});

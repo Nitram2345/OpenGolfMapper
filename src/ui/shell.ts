@@ -97,6 +97,7 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
       badge.onclick = onOpen;
       fBtn.firstElementChild!.textContent = `⚠ ${open}`;
       fBtn.classList.toggle('hard', hard > 0);
+      fBtn.setAttribute('aria-label', `${t('toolFindings')}: ${open}`);
     },
     setActiveTool: (id) => (active = id, toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === id))),
     setUndoState(u, r) {
