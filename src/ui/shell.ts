@@ -17,6 +17,7 @@ export interface Shell {
   onNew(cb: () => void): void;
   onExport(cb: () => void): void;
   onImport(cb: (file: File) => void): void;
+  onRules(cb: () => void): void;
   toast(msg: string): void;
   root: HTMLElement;
   activeTool(): ToolId;
@@ -55,6 +56,7 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
       <button data-m="export">${t('menuExport')}</button>
       <button data-m="import">${t('menuImport')}</button>
       <input id="m-file" type="file" accept=".json,application/json" hidden>
+      <button data-m="rules">${t('menuRules')}</button>
       <button data-m="close">${t('close')}</button>
     </dialog>`;
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -103,6 +105,7 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     onRename: (cb) => (nameI.onchange = () => cb(nameI.value.trim() || t('untitled'))),
     onNew: (cb) => (mBtn('new').onclick = () => { menu.close(); cb(); }),
     onExport: (cb) => (mBtn('export').onclick = () => { menu.close(); cb(); }),
+    onRules: (cb) => (mBtn('rules').onclick = () => { menu.close(); cb(); }),
     onImport(cb) {
       fileI.onchange = () => {
         const f = fileI.files?.[0];

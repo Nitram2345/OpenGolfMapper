@@ -15,6 +15,7 @@ import { createHoleTool } from './holes/holeTool';
 import type { ToolId } from './ui/shell';
 import { createSiteTool } from './site/siteTool';
 import { createFindingsUi } from './rules/findingsUi';
+import { createRulesDialog } from './rules/rulesSettings';
 import { parseProjectFile, ProjectFileError, serializeProject } from './project/file';
 
 document.title = t('appTitle');
@@ -62,6 +63,7 @@ siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell));
 editTool = createEditTool(store, shell, draw, map);
 holeTool = createHoleTool(store, shell, map, () => selectTool('pan'));
 findings = createFindingsUi(map, store, shell, () => mapLoaded);
+shell.onRules(createRulesDialog(store, shell));
 store.subscribe(render);
 store.subscribe((p) => {
   shell.setUndoState(store.canUndo(), store.canRedo());

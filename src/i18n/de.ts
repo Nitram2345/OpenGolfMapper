@@ -29,6 +29,7 @@ export const de = {
   menuNew: 'Neu',
   menuExport: 'Exportieren',
   menuImport: 'Importieren',
+  menuRules: 'Regeln', rulesTitle: 'Regelwerte (gelten für dieses Projekt)', rulesDefault: 'Standard', rulesReset: 'Zurücksetzen',
   projectName: 'Projektname',
   confirmNew: 'Neues Projekt anlegen? Das aktuelle Projekt wird ersetzt (vorher exportieren, wenn nötig).',
   siteAdd: 'Fläche hinzufügen',

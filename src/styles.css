@@ -12,6 +12,10 @@ button.active { background: #2e7d32; color: #fff; }
 .status { position: absolute; padding: 6px 12px; font-size: 14px; }
 dialog.settings label { display: block; margin: 12px 0; }
 dialog.settings select, dialog.settings input { display: block; width: 100%; min-height: 44px; box-sizing: border-box; }
+dialog.rules { max-width: min(560px, 100vw - 32px); max-height: 90vh; overflow-y: auto; box-sizing: border-box; }
+dialog.rules .rule-row { display: grid; grid-template-columns: 1fr 6em; gap: 4px 8px; align-items: center; }
+dialog.rules .rule-row small, dialog.rules .rule-row button { grid-column: 1 / -1; }
+dialog.rules .rule-row small { margin-top: -4px; }
 
 /* Layout B (< 1024 px): Karte vollflächig, Pille unten, Panel als Karte */
 .toolbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 28px; box-shadow: 0 2px 10px #0004; max-width: calc(100% - 16px); }
