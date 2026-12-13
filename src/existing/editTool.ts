@@ -37,29 +37,45 @@ export function createEditTool(store: Store<Project>, shell: Shell, draw: DrawCo
     render();
   }
   const stopMode = () => { mode = 'idle'; draw.stop(); render(); };
+  // Tool-oriented: an add tool stays active and keeps placing objects until the user
+  // picks another tool/kind or presses "Werkzeug beenden".
+  let addingKind: ExistingKind | null = null;
   function add(kind: ExistingKind, shape: 'point' | 'line' | 'polygon') {
     mode = 'adding';
     adding = shape;
+    addingKind = kind;
+    select(null);
     const done = (g: GeoJSON.Geometry) => {
-      mode = 'idle';
-      draw.stop();
+      if (mode !== 'adding' || addingKind !== kind) return;
       store.set((p) => addExisting(p, g, kind));
-      const f = store.get().existing.at(-1)!;
-      select(f.properties.id);
+      begin(); // next object of the same kind
     };
-    if (shape === 'point') draw.startPoint(done);
-    else if (shape === 'line') draw.startLine(done);
-    else draw.startPolygon(kind === 'blocked' ? 'blocked' : 'site', done);
+    const begin = () => {
+      if (shape === 'point') draw.startPoint(done);
+      else if (shape === 'line') draw.startLine(done);
+      else draw.startPolygon(kind === 'blocked' ? 'blocked' : 'site', done);
+    };
+    begin();
     render();
   }
+  const addButtons = () => ADD.map(([k, s]) =>
+    `<button data-add="${k}" data-shape="${s}"${mode === 'adding' && addingKind === k ? ' class="active" aria-pressed="true"' : ''}>${t(ADD_LABEL[k] as 'addTree')}</button>`).join('');
+  const wireAdd = () => el.querySelectorAll<HTMLElement>('[data-add]').forEach((b) => (b.onclick = () => add(b.dataset.add as ExistingKind, b.dataset.shape as 'point')));
 
   function render() {
-    if (mode !== 'idle') {
-      el.innerHTML = `<p>${t(mode === 'adding' ? 'siteDrawHint' : 'editHint')}</p>
-        ${mode === 'adding' && adding !== 'point' ? `<button data-a="done">${t('siteDone')}</button>` : ''}
-        <button data-a="stop">${mode === 'adding' ? t('cancel') : t('siteDone')}</button>`;
+    if (mode === 'adding') {
+      el.innerHTML = `<p>${t(adding === 'point' ? 'addingPoint' : 'addingShape')}</p>
+        ${adding !== 'point' ? `<button data-a="done">${t('siteDone')}</button>` : ''}
+        <button data-a="stop">${t('stopAdding')}</button>
+        <h3>${t('addTitle')}</h3>${addButtons()}`;
       const done = el.querySelector<HTMLElement>('[data-a=done]');
       if (done) done.onclick = () => draw.finish();
+      el.querySelector<HTMLElement>('[data-a=stop]')!.onclick = () => { addingKind = null; stopMode(); };
+      wireAdd();
+      return;
+    }
+    if (mode === 'editing') {
+      el.innerHTML = `<p>${t('editHint')}</p><button data-a="stop">${t('siteDone')}</button>`;
       el.querySelector<HTMLElement>('[data-a=stop]')!.onclick = stopMode;
       return;
     }
@@ -71,8 +87,8 @@ export function createEditTool(store: Store<Project>, shell: Shell, draw: DrawCo
         <button data-a="del">${t('siteDelete')}</button>
         <button data-a="shape">${t('editShape')}</button></section>` : `<p>${t('selectHint')}</p>`}
       <h3>${t('addTitle')}</h3>
-      ${ADD.map(([k, s]) => `<button data-add="${k}" data-shape="${s}">${t(ADD_LABEL[k] as 'addTree')}</button>`).join('')}`;
-    el.querySelectorAll<HTMLElement>('[data-add]').forEach((b) => (b.onclick = () => add(b.dataset.add as ExistingKind, b.dataset.shape as 'point')));
+      ${addButtons()}`;
+    wireAdd();
     if (!props) return;
     const id = props.id;
     el.querySelector<HTMLElement>('[data-a=del]')!.onclick = () => { store.set((p) => removeExisting(p, id)); select(null); };
@@ -100,6 +116,6 @@ export function createEditTool(store: Store<Project>, shell: Shell, draw: DrawCo
   });
   return {
     enter() { active = true; mode = 'idle'; render(); },
-    exit() { active = false; mode = 'idle'; selected = null; draw.stop(); setSelection(map, null); el.innerHTML = ''; },
+    exit() { active = false; mode = 'idle'; addingKind = null; selected = null; draw.stop(); setSelection(map, null); el.innerHTML = ''; },
   };
 }
