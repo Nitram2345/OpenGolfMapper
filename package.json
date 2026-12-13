@@ -18,7 +18,11 @@
   "homepage": "https://github.com/Nitram2345/OpenGolfMapper#readme",
   "dependencies": {
     "@turf/area": "^7.5.1",
+    "@turf/buffer": "^7.5.1",
+    "@turf/difference": "^7.5.1",
     "@turf/helpers": "^7.5.1",
+    "@turf/intersect": "^7.5.1",
+    "@turf/kinks": "^7.5.1",
     "@turf/union": "^7.5.1",
     "idb-keyval": "^6.3.0",
     "maplibre-gl": "^6.22.0",

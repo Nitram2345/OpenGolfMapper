@@ -45,7 +45,11 @@ export function createDrawController(map: maplibregl.Map): DrawController {
   });
   let started = false;
   let onFinish: ((id: string, action: string) => void) | undefined;
-  draw.on('finish', (id, ctx) => onFinish?.(String(id), ctx.action));
+  // Deferred so Terra Draw finishes its own event dispatch before handlers stop/switch modes.
+  draw.on('finish', (id, ctx) => {
+    const fn = onFinish;
+    if (fn) setTimeout(() => onFinish === fn && fn(String(id), ctx.action), 0);
+  });
   const start = () => {
     if (!started) { draw.start(); started = true; }
   };

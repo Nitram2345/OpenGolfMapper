@@ -10,6 +10,7 @@ import { createAutosave, loadLastProject } from './project/storage';
 import { renderProject } from './map/projectLayers';
 import { createDrawController } from './site/drawSite';
 import { createEditTool } from './existing/editTool';
+import { createSitePanel } from './ui/sitePanel';
 import { createSiteTool } from './site/siteTool';
 import { parseProjectFile, ProjectFileError, serializeProject } from './project/file';
 
@@ -38,7 +39,7 @@ const store = createStore<Project>(newProject());
 shell.onUndo(() => store.undo());
 shell.onRedo(() => store.redo());
 const draw = createDrawController(map);
-siteTool = createSiteTool(store, shell, draw);
+siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell));
 editTool = createEditTool(store, shell, draw, map);
 store.subscribe(render);
 store.subscribe((p) => {

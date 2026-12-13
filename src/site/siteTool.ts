@@ -5,9 +5,10 @@ import type { Shell } from '../ui/shell';
 import { loadExisting, mergeExisting, MAX_LOAD_HA, OverpassError } from '../osm/overpass';
 import { loadSettings } from '../ui/settings';
 import { siteAreaHa } from './check';
+import type { createSitePanel } from '../ui/sitePanel';
 import { addSitePolygon, removeSitePolygon, updateSitePolygon, type DrawController } from './drawSite';
 
-export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawController) {
+export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawController, panel: ReturnType<typeof createSitePanel>) {
   let active = false;
   let drawing = false;
   let loading = false;
@@ -36,6 +37,7 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
 
   function render() {
     el.innerHTML = '';
+    panel.attach(null);
     if (drawing) {
       el.innerHTML = `<p>${t('siteDrawHint')}</p><button data-a="done">${t('siteDone')}</button>`;
       el.querySelector<HTMLElement>('[data-a=done]')!.onclick = () => draw.finish();
@@ -46,7 +48,9 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
       ${error ? `<p role="alert">${error} <button data-a="retry">${t('existingRetry')}</button></p>` : ''}
       ${store.get().existingLoadedAt ? `<p>${counts() || '–'}<br><small>${t('osmAttribution')}</small></p>` : ''}
       <ul>${store.get().site.map((f, i) =>
-        `<li>${t('sitePart', { n: i + 1 })} <button data-del="${f.properties.id}">${t('siteDelete')}</button></li>`).join('')}</ul>`;
+        `<li>${t('sitePart', { n: i + 1 })} <button data-del="${f.properties.id}">${t('siteDelete')}</button></li>`).join('')}</ul>
+      <div class="check-host"></div>`;
+    panel.attach(el.querySelector('.check-host'));
     el.querySelector<HTMLElement>('[data-a=add]')!.onclick = () => {
       drawing = true;
       draw.startPolygon('site', (poly) => {
@@ -68,6 +72,6 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
   store.subscribe(() => active && !drawing && edit());
   return {
     enter() { active = true; drawing = false; edit(); },
-    exit() { active = false; drawing = false; draw.stop(); el.innerHTML = ''; },
+    exit() { active = false; drawing = false; draw.stop(); panel.attach(null); el.innerHTML = ''; },
   };
 }
