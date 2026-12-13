@@ -10,7 +10,7 @@ export const de = {
   toolExisting: 'Bestand',
   toolHole: 'Loch',
   holePreview: 'Loch {n} · Par 3 · {m} m',
-  holeHint: 'Auf die Karte tippen und in Spielrichtung ziehen.',
+  holeHint: 'Auf die Karte tippen und in Spielrichtung ziehen. Karte verschieben: zwei Finger, mittlere Maustaste oder Leertaste + Ziehen.',
   undo: 'Zurück',
   redo: 'Wiederholen',
   settings: 'Einstellungen',

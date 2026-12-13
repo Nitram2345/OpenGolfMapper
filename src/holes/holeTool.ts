@@ -76,9 +76,24 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   // MapLibre listens for touch/mouse events on the canvas container. In the capture phase on its parent we hide
   // single-touch and left-mouse starts from it, so one finger places/drags; two fingers reach MapLibre and pan/zoom/rotate.
   const shield = (e: Event) => {
+    if (!(e.target as Element).closest?.('.maplibregl-canvas-container')) return;
     if (e instanceof TouchEvent ? e.touches.length === 1 : (e as MouseEvent).button === 0 && !(e as MouseEvent).ctrlKey) e.stopPropagation();
   };
+  // Mouse pan (MapLibre's is left-button only, which belongs to the tool here): middle button or Space + left drag.
+  let space = false, pan: { x: number; y: number; id: number } | null = null;
+  const key = (e: KeyboardEvent) => {
+    if (e.code === 'Space' && !(e.target as Element).closest?.('input,textarea,button,select')) { space = e.type === 'keydown'; if (space) e.preventDefault(); }
+  };
+  const panDown = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || !(e.button === 1 || (e.button === 0 && space))) return false;
+    e.preventDefault();
+    cancel();
+    pan = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    box.setPointerCapture(e.pointerId);
+    return true;
+  };
   const down = (e: PointerEvent) => {
+    if (panDown(e)) return;
     if (!e.isPrimary || e.button > 0) { if (gesture) cancel(); return; } // 2nd finger: leave to map gestures
     const [x, y] = pt(e);
     const handle = selected ? hit(x, y, ['ogm-holes-handles']) : undefined;
@@ -99,6 +114,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     if (touch) mag.show(lens(gesture, x, y));
   };
   const move = (e: PointerEvent) => {
+    if (pan) { map.panBy([pan.x - e.clientX, pan.y - e.clientY], { animate: false }); pan.x = e.clientX; pan.y = e.clientY; return; }
     if (!gesture) return;
     const [x, y] = pt(e);
     if (touch) mag.show(lens(gesture, x, y));
@@ -112,6 +128,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     own = false;
   };
   const up = (e: PointerEvent) => {
+    if (pan) { pan = null; return; }
     const g = gesture;
     gesture = null;
     mag.hide();
@@ -148,6 +165,8 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     enter() {
       active = true;
       map.doubleClickZoom.disable();
+      window.addEventListener('keydown', key);
+      window.addEventListener('keyup', key);
       outer.addEventListener('touchstart', shield, true);
       outer.addEventListener('mousedown', shield, true);
       map.getCanvas().style.touchAction = 'none';
@@ -163,6 +182,9 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
       active = false;
       selected = null;
       map.doubleClickZoom.enable();
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('keyup', key);
+      space = false; pan = null;
       outer.removeEventListener('touchstart', shield, true);
       outer.removeEventListener('mousedown', shield, true);
       map.getCanvas().style.touchAction = '';
