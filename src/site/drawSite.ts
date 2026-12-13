@@ -43,6 +43,14 @@ export function createDrawController(map: maplibregl.Map): DrawController {
       }),
     ],
   });
+  // Terra Draw also closes a polygon when the user taps near the *previous* point,
+  // which ends drawings early on touch/zoomed-out maps. Only the first point or "Fertig"
+  // should close. ponytail: patches a private behavior (terra-draw 1.40); drop if an option appears.
+  const closing = (polygon as unknown as { closingPoints?: { isPolygonClosingPoints(e: unknown): { isClosing: boolean; isPreviousClosing: boolean } } }).closingPoints;
+  if (closing) {
+    const orig = closing.isPolygonClosingPoints.bind(closing);
+    closing.isPolygonClosingPoints = (e) => ({ ...orig(e), isPreviousClosing: false });
+  }
   let started = false;
   let onFinish: ((id: string, action: string) => void) | undefined;
   // Deferred so Terra Draw finishes its own event dispatch before handlers stop/switch modes.
