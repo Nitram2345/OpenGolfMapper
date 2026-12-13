@@ -75,7 +75,9 @@ export function checkSite(p: Project): SiteCheck {
       .filter((f) => f.properties.kind === 'path' && /LineString$/.test(f.geometry.type))
       .map((f) => safe(() => buffer(f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString, (f.properties.widthM ?? DEFAULT_PATH_WIDTH_M) / 2, { units: 'meters' }) as Area))
       .filter((a): a is Area => !!a);
-    const unionSafe = (fs: Area[]): Area | null => fs.reduce<Area | null>((acc, f) => safe(() => uni(acc ? [acc, f] : [f])) ?? acc, null);
+    // a polygon that can't even be united with itself is unusable; the rest are united one by one
+    const unionSafe = (fs: Area[]): Area | null =>
+      fs.filter((f) => safe(() => uni([f, f]))).reduce<Area | null>((acc, f) => safe(() => uni(acc ? [acc, f] : [f])) ?? acc, null);
     const obstacles = unionSafe([...polys(['building', 'water', 'blocked']), ...paths]);
     const net = obstacles ? (safe(() => difference(featureCollection([site, obstacles])) as Area | null) ?? site) : site;
     const forest = unionSafe(polys(['forest']));
