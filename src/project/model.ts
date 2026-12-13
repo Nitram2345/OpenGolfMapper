@@ -3,7 +3,7 @@ import { t } from '../i18n/de';
 export type ExistingKind = 'building' | 'water' | 'ditch' | 'path' | 'tree' | 'tree_row'
   | 'hedge' | 'forest' | 'sand' | 'power_line' | 'power_mast' | 'blocked';
 export interface ExistingProps { id: string; kind: ExistingKind; source: 'osm' | 'user';
-  public?: boolean; osmId?: string; tags?: Record<string, string>; widthM?: number }
+  public?: boolean; osmId?: string; tags?: Record<string, string>; widthM?: number; deleted?: boolean }
 export type ExistingFeature = GeoJSON.Feature<GeoJSON.Geometry, ExistingProps>;
 export interface Target { holes: 9 | 18 | 27 | 36; profile: 'standard' | 'par3' }
 export interface Project { schema: 1; id: string; name: string; createdAt: string; updatedAt: string;

@@ -41,7 +41,18 @@ export const de = {
   kind_building: 'Gebäude', kind_water: 'Gewässer', kind_ditch: 'Gräben', kind_path: 'Wege', kind_tree: 'Bäume',
   kind_tree_row: 'Baumreihen', kind_hedge: 'Hecken', kind_forest: 'Wald', kind_sand: 'Sand', kind_power_line: 'Stromleitungen',
   kind_power_mast: 'Strommasten', kind_blocked: 'Sperrflächen',
+  cancel: 'Abbrechen',
+  editHint: 'Punkte ziehen, um die Form zu ändern. Zum Beenden „Fertig“ drücken.',
+  selectHint: 'Objekt auf der Karte antippen, um es zu bearbeiten.',
+  sourceOsm: 'Quelle: OpenStreetMap',
+  sourceUser: 'Quelle: eigene Eingabe',
+  pathPublic: 'öffentlich',
+  editShape: 'Form ändern',
+  addTitle: 'Hinzufügen',
+  addTree: 'Baum', addForest: 'Baumgruppe / Wald', addHedge: 'Hecke', addWater: 'Wasser',
+  addDitch: 'Graben', addSand: 'Sandkuhle', addBuilding: 'Gebäude', addBlocked: 'Sperrfläche',
   osmAttribution: '© OpenStreetMap-Mitwirkende',
+  overpassUrl: 'Eigener Overpass-Server (optional)',
   esriKeyHint: 'Der Schlüssel wird nur in diesem Browser gespeichert.',
 };
 

@@ -1,5 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
-import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode } from 'terra-draw';
+import { TerraDraw, TerraDrawLineStringMode, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { Project } from '../project/model';
 
@@ -15,7 +15,11 @@ export const removeSitePolygon = (p: Project, id: string): Project =>
 
 export interface DrawController {
   startPolygon(purpose: 'site' | 'blocked', onDone: (poly: GeoJSON.Polygon) => void): void;
-  /** Ends the polygon being drawn (same as tapping the first point). */
+  startPoint(onDone: (pt: GeoJSON.Point) => void): void;
+  startLine(onDone: (line: GeoJSON.LineString) => void): void;
+  /** Edit the geometry of one feature (any type); fires onChange after each edit. */
+  editGeometry(geom: GeoJSON.Polygon | GeoJSON.LineString | GeoJSON.Point, onChange: (g: GeoJSON.Geometry) => void): void;
+  /** Ends the polygon/line being drawn (same as tapping the last point / first point). */
   finish(): void;
   editPolygons(features: SitePoly[], onChange: (id: string, poly: GeoJSON.Polygon) => void): void;
   stop(): void;
@@ -23,12 +27,19 @@ export interface DrawController {
 
 export function createDrawController(map: maplibregl.Map): DrawController {
   const polygon = new TerraDrawPolygonMode({ keyEvents: { finish: 'Enter', cancel: 'Escape' } });
+  const line = new TerraDrawLineStringMode({ keyEvents: { finish: 'Enter', cancel: 'Escape' } });
   const draw = new TerraDraw({
     adapter: new TerraDrawMapLibreGLAdapter({ map }),
     modes: [
       polygon,
+      line,
+      new TerraDrawPointMode(),
       new TerraDrawSelectMode({
-        flags: { polygon: { feature: { coordinates: { midpoints: true, draggable: true, deletable: true } } } },
+        flags: {
+          polygon: { feature: { coordinates: { midpoints: true, draggable: true, deletable: true } } },
+          linestring: { feature: { draggable: false, coordinates: { midpoints: true, draggable: true, deletable: true } } },
+          point: { feature: { draggable: true } },
+        },
       }),
     ],
   });
@@ -57,7 +68,37 @@ export function createDrawController(map: maplibregl.Map): DrawController {
         if (g && g.coordinates[0].length >= 4) onDone(g); // ring needs >= 3 points + closing point
       };
     },
-    finish: () => polygon.onKeyUp({ key: 'Enter', heldKeys: [], preventDefault() {} }),
+    startPoint(onDone) {
+      begin();
+      draw.setMode('point');
+      onFinish = (id) => {
+        const g = draw.getSnapshotFeature(id)?.geometry as GeoJSON.Point | undefined;
+        draw.clear();
+        if (g) onDone(g);
+      };
+    },
+    startLine(onDone) {
+      begin();
+      draw.setMode('linestring');
+      onFinish = (id) => {
+        const g = draw.getSnapshotFeature(id)?.geometry as GeoJSON.LineString | undefined;
+        draw.clear();
+        if (g && g.coordinates.length >= 2) onDone(g);
+      };
+    },
+    editGeometry(geom, onChange) {
+      start();
+      draw.clear();
+      const mode = ({ Polygon: 'polygon', LineString: 'linestring', Point: 'point' } as const)[geom.type];
+      draw.addFeatures([{ type: 'Feature', geometry: geom, properties: { mode } }]);
+      onFinish = (id, action) => {
+        if (action === 'draw') return;
+        const f = draw.getSnapshotFeature(id);
+        if (f) onChange(structuredClone(f.geometry));
+      };
+      draw.setMode('select');
+    },
+    finish: () => (draw.getMode() === 'linestring' ? line : polygon).onKeyUp({ key: 'Enter', heldKeys: [], preventDefault() {} }),
     editPolygons(features, onChange) {
       start();
       onFinish = (id, action) => {
@@ -90,6 +131,9 @@ export function createDrawController(map: maplibregl.Map): DrawController {
   };
   return {
     startPolygon: gate(api.startPolygon),
+    startPoint: gate(api.startPoint),
+    startLine: gate(api.startLine),
+    editGeometry: gate(api.editGeometry),
     finish: api.finish,
     editPolygons: gate(api.editPolygons),
     stop: api.stop,

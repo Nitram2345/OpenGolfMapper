@@ -9,15 +9,19 @@ import { newProject, type Project } from './project/model';
 import { createAutosave, loadLastProject } from './project/storage';
 import { renderProject } from './map/projectLayers';
 import { createDrawController } from './site/drawSite';
+import { createEditTool } from './existing/editTool';
 import { createSiteTool } from './site/siteTool';
 import { parseProjectFile, ProjectFileError, serializeProject } from './project/file';
 
 document.title = t('appTitle');
 let siteTool: ReturnType<typeof createSiteTool>;
+let editTool: ReturnType<typeof createEditTool>;
 const shell = createShell(document.getElementById('app')!, (id) => {
   shell.setActiveTool(id);
   siteTool?.exit();
+  editTool?.exit();
   if (id === 'site') siteTool?.enter();
+  if (id === 'existing') editTool?.enter();
 });
 shell.setActiveTool('pan');
 const map = createMap(shell.mapEl);
@@ -33,7 +37,9 @@ shell.onSettings(() => openSettings((s) => applyImagery(map, s)));
 const store = createStore<Project>(newProject());
 shell.onUndo(() => store.undo());
 shell.onRedo(() => store.redo());
-siteTool = createSiteTool(store, shell, createDrawController(map));
+const draw = createDrawController(map);
+siteTool = createSiteTool(store, shell, draw);
+editTool = createEditTool(store, shell, draw, map);
 store.subscribe(render);
 store.subscribe((p) => {
   shell.setUndoState(store.canUndo(), store.canRedo());

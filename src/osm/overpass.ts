@@ -4,7 +4,12 @@ import type { ExistingFeature, Project } from '../project/model';
 import { classify } from './classify';
 
 export const MAX_LOAD_HA = 2000;
-const URL = 'https://overpass-api.de/api/interpreter';
+// ponytail: ordered public endpoints; overpass-api.de may ban shared IPs, mirrors are tried on failure.
+export const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
 const M_PER_DEG = 111_320;
 
 export type OverpassErrorKind = 'rate_limited' | 'timeout' | 'network' | 'bad_response';
@@ -30,29 +35,42 @@ export function buildOverpassQuery(site: GeoJSON.Feature<GeoJSON.Polygon>[], mar
   ].map(q).join('')});out geom;`;
 }
 
-export async function loadExisting(
-  site: GeoJSON.Feature<GeoJSON.Polygon>[],
-  fetchFn: typeof fetch = fetch,
-): Promise<ExistingFeature[]> {
+async function loadFrom(url: string, query: string, fetchFn: typeof fetch): Promise<unknown> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 70_000);
-  let res: Response;
+  const kindOf = (e: unknown): OverpassErrorKind => ((e as Error).name === 'AbortError' ? 'timeout' : 'network');
   try {
-    res = await fetchFn(URL, { method: 'POST', body: new URLSearchParams({ data: buildOverpassQuery(site) }), signal: ctl.signal });
-  } catch (e) {
-    throw new OverpassError((e as Error).name === 'AbortError' ? 'timeout' : 'network');
+    let res: Response;
+    try {
+      res = await fetchFn(url, { method: 'POST', body: new URLSearchParams({ data: query }), signal: ctl.signal });
+    } catch (e) { throw new OverpassError(kindOf(e)); }
+    if (res.status === 429) throw new OverpassError('rate_limited');
+    if (res.status === 504) throw new OverpassError('timeout');
+    if (!res.ok) throw new OverpassError('bad_response');
+    let json: { elements?: unknown[]; remark?: string };
+    try { json = await res.json(); } catch (e) { throw new OverpassError((e as Error).name === 'AbortError' ? 'timeout' : 'bad_response'); }
+    if (!Array.isArray(json.elements)) throw new OverpassError('bad_response');
+    if (json.remark && /timed out|timeout/i.test(json.remark)) throw new OverpassError('timeout');
+    if (!json.elements.length && json.remark) throw new OverpassError('bad_response');
+    return json;
   } finally {
     clearTimeout(timer);
   }
-  if (res.status === 429) throw new OverpassError('rate_limited');
-  if (res.status === 504) throw new OverpassError('timeout');
-  if (!res.ok) throw new OverpassError('bad_response');
-  let json: { elements?: unknown[]; remark?: string };
-  try { json = await res.json(); } catch { throw new OverpassError('bad_response'); }
-  if (!Array.isArray(json.elements)) throw new OverpassError('bad_response');
-  if (json.remark && /timed out|timeout/i.test(json.remark)) throw new OverpassError('timeout');
+}
+
+export async function loadExisting(
+  site: GeoJSON.Feature<GeoJSON.Polygon>[],
+  fetchFn: typeof fetch = fetch,
+  customUrl = '',
+): Promise<ExistingFeature[]> {
+  const query = buildOverpassQuery(site);
+  let json: unknown, last: unknown;
+  for (const url of [...(customUrl ? [customUrl] : []), ...OVERPASS_ENDPOINTS]) {
+    try { json = await loadFrom(url, query, fetchFn); last = undefined; break; } catch (e) { last = e; }
+  }
+  if (last) throw last;
   const out: ExistingFeature[] = [];
-  for (const f of osmtogeojson(json, { flatProperties: false }).features) {
+  for (const f of osmtogeojson(json as never, { flatProperties: false }).features) {
     const tags = ((f.properties as { tags?: Record<string, string> } | null)?.tags) ?? {};
     const c = classify(tags, f.geometry.type);
     if (!c) continue;
@@ -63,7 +81,7 @@ export async function loadExisting(
 }
 
 export function mergeExisting(p: Project, osm: ExistingFeature[]): Project {
-  const keep = p.existing.filter((f) => f.properties.source === 'user' || f.properties.tags?.['ogm:edited'] === 'yes');
+  const keep = p.existing.filter((f) => f.properties.source === 'user' || f.properties.tags?.['ogm:edited'] === 'yes' || f.properties.deleted);
   const keptIds = new Set(keep.map((f) => f.properties.id));
   const now = new Date().toISOString();
   return { ...p, existing: [...keep, ...osm.filter((f) => !keptIds.has(f.properties.id))], existingLoadedAt: now, updatedAt: now };

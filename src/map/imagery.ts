@@ -18,7 +18,7 @@ export interface ImagerySource {
   attribution: string;
 }
 
-export function imagerySource(s: Settings): ImagerySource | null {
+export function imagerySource(s: Pick<Settings, 'imagery' | 'esriKey'>): ImagerySource | null {
   if (s.imagery === 'esri') {
     if (!s.esriKey) return null;
     return {
@@ -43,7 +43,7 @@ export function imagerySource(s: Settings): ImagerySource | null {
   return null;
 }
 
-export function applyImagery(map: maplibregl.Map, s: Settings): void {
+export function applyImagery(map: maplibregl.Map, s: Pick<Settings, 'imagery' | 'esriKey'>): void {
   if (map.getLayer('imagery')) map.removeLayer('imagery');
   if (map.getSource('imagery')) map.removeSource('imagery');
   const src = imagerySource(s);

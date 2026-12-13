@@ -4,10 +4,11 @@ import { IMAGERY_PRESETS } from '../map/imagery';
 export interface Settings {
   imagery: 'none' | 'esri' | `wms:${string}`;
   esriKey: string;
+  overpassUrl: string;
 }
 
 const KEY = 'ogm.settings';
-const DEFAULTS: Settings = { imagery: 'none', esriKey: '' };
+const DEFAULTS: Settings = { imagery: 'none', esriKey: '', overpassUrl: '' };
 
 export function loadSettings(): Settings {
   try {
@@ -41,23 +42,27 @@ export function openSettings(onChange: (s: Settings) => void): void {
       .map(([v, n]) => `<option value="${v}">${n}</option>`)
       .join('')}</select></label>
     <label>${t('esriKey')}<input id="s-key" type="password" autocomplete="off"></label>
+    <label>${t('overpassUrl')}<input id="s-op" type="url" placeholder="https://…/api/interpreter" autocomplete="off"></label>
     <p><a href="https://location.arcgis.com/sign-up/" target="_blank" rel="noopener">${t('esriRegister')}</a><br>${t('esriKeyHint')}</p>
     <button id="s-close">${t('close')}</button>`;
   const sel = dlg.querySelector<HTMLSelectElement>('#s-img')!;
   const key = dlg.querySelector<HTMLInputElement>('#s-key')!;
   const esriOpt = sel.querySelector<HTMLOptionElement>('option[value="esri"]')!;
+  const op = dlg.querySelector<HTMLInputElement>('#s-op')!;
   key.value = s.esriKey;
+  op.value = s.overpassUrl;
   sel.value = s.imagery;
   const sync = () => {
     esriOpt.disabled = !key.value;
     if (esriOpt.disabled && sel.value === 'esri') sel.value = 'none';
-    const next: Settings = { imagery: sel.value as Settings['imagery'], esriKey: key.value };
+    const next: Settings = { imagery: sel.value as Settings['imagery'], esriKey: key.value, overpassUrl: op.value.trim() };
     saveSettings(next);
     onChange(next);
   };
   esriOpt.disabled = !key.value;
   sel.onchange = sync;
   key.onchange = sync;
+  op.onchange = sync;
   dlg.querySelector<HTMLButtonElement>('#s-close')!.onclick = () => dlg.close();
   dlg.onclose = () => dlg.remove();
   document.body.append(dlg);

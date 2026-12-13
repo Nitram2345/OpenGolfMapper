@@ -15,6 +15,12 @@ const DASHED: maplibregl.ExpressionSpecification = ['any', ['in', ['get', 'kind'
 const empty = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [] });
 const WORLD = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
 
+const SEL_NONE: maplibregl.FilterSpecification = ['==', ['get', 'id'], ''];
+export function setSelection(map: maplibregl.Map, id: string | null): void {
+  const f: maplibregl.FilterSpecification = ['==', ['get', 'id'], id ?? ''];
+  for (const l of ['ogm-sel-line', 'ogm-sel-point']) if (map.getLayer(l)) map.setFilter(l, f);
+}
+
 export function renderProject(map: maplibregl.Map, p: Project): void {
   const mask: GeoJSON.FeatureCollection = {
     type: 'FeatureCollection',
@@ -25,7 +31,7 @@ export function renderProject(map: maplibregl.Map, p: Project): void {
   const data: Record<string, GeoJSON.FeatureCollection> = {
     'ogm-site': { type: 'FeatureCollection', features: p.site },
     'ogm-site-mask': mask,
-    'ogm-existing': { type: 'FeatureCollection', features: p.existing },
+    'ogm-existing': { type: 'FeatureCollection', features: p.existing.filter((f) => !f.properties.deleted) },
   };
   for (const [id, d] of Object.entries(data)) {
     const s = map.getSource(id) as maplibregl.GeoJSONSource | undefined;
@@ -44,5 +50,7 @@ export function renderProject(map: maplibregl.Map, p: Project): void {
     paint: { 'line-color': byKind(), 'line-width': 2, 'line-dasharray': [3, 2] } });
   map.addLayer({ id: 'ogm-existing-point', type: 'circle', source: 'ogm-existing', filter: ['==', ['geometry-type'], 'Point'],
     paint: { 'circle-color': byKind(), 'circle-radius': 4 } });
+  map.addLayer({ id: 'ogm-sel-line', type: 'line', source: 'ogm-existing', filter: SEL_NONE, paint: { 'line-color': '#ffeb3b', 'line-width': 7, 'line-opacity': 0.8 } }, 'ogm-existing-line');
+  map.addLayer({ id: 'ogm-sel-point', type: 'circle', source: 'ogm-existing', filter: SEL_NONE, paint: { 'circle-color': '#ffeb3b', 'circle-radius': 9, 'circle-opacity': 0.8 } }, 'ogm-existing-point');
   map.addLayer({ id: 'ogm-site-line', type: 'line', source: 'ogm-site', paint: { 'line-color': '#ffffff', 'line-width': 3 } });
 }

@@ -42,3 +42,5 @@ dialog.settings select, dialog.settings input { display: block; width: 100%; min
 .toast { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); z-index: 5; background: #333; color: #fff; padding: 10px 16px; border-radius: 8px; max-width: calc(100% - 32px); }
 .toast[hidden] { display: none; }
 #menu button { display: block; min-height: 44px; min-width: 44px; margin: 8px 0; }
+.panel-body section { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.panel-body [data-add] { margin: 2px; }

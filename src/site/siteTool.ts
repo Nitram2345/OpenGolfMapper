@@ -3,6 +3,7 @@ import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import type { Shell } from '../ui/shell';
 import { loadExisting, mergeExisting, MAX_LOAD_HA, OverpassError } from '../osm/overpass';
+import { loadSettings } from '../ui/settings';
 import { siteAreaHa } from './check';
 import { addSitePolygon, removeSitePolygon, updateSitePolygon, type DrawController } from './drawSite';
 
@@ -19,7 +20,7 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
     if (ha > MAX_LOAD_HA && !confirm(t('confirmLargeLoad', { ha: Math.round(ha) }))) return;
     loading = true; error = ''; render();
     try {
-      const osm = await loadExisting(site);
+      const osm = await loadExisting(site, undefined, loadSettings().overpassUrl);
       store.set((p) => mergeExisting(p, osm));
     } catch (e) {
       error = e instanceof OverpassError ? e.message : t('overpassBad');
@@ -29,7 +30,7 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
   }
   const counts = () => {
     const c: Record<string, number> = {};
-    for (const f of store.get().existing) c[f.properties.kind] = (c[f.properties.kind] ?? 0) + 1;
+    for (const f of store.get().existing.filter((x) => !x.properties.deleted)) c[f.properties.kind] = (c[f.properties.kind] ?? 0) + 1;
     return Object.entries(c).map(([k, n]) => `${t(`kind_${k}` as 'kind_tree')}: ${n}`).join(', ');
   };
 
