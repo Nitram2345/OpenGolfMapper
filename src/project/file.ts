@@ -20,7 +20,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const pointOk = (c: any) => Array.isArray(c) && c.length === 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
 const flat = (c: any): any[] => (typeof c[0] === 'number' ? [c] : c.flatMap(flat));
 const facilityOk = (f: any) =>
-  baseOk(f) && FACILITY_SHAPE[f.properties.kind as keyof typeof FACILITY_SHAPE] === f.geometry.type
+  baseOk(f) && f.geometry.coordinates.length >= (f.geometry.type === 'Polygon' ? 1 : f.geometry.type === 'LineString' ? 2 : 0)
+  && (f.geometry.type !== 'Polygon' || f.geometry.coordinates.every((r: unknown[]) => r.length >= 4)) && FACILITY_SHAPE[f.properties.kind as keyof typeof FACILITY_SHAPE] === f.geometry.type
   && (f.properties.name === undefined || typeof f.properties.name === 'string') && flat(f.geometry.coordinates).every(pointOk);
 const holeOk = (h: any) =>
   typeof h?.id === 'string' && UUID_RE.test(h.id) && Number.isInteger(h.number) && h.number >= 1
@@ -39,7 +40,7 @@ export function validateProject(o: any): Project {
   if (o?.schema !== 1 || !Array.isArray(o.site) || !Array.isArray(o.existing)
     || typeof o.id !== 'string' || typeof o.name !== 'string') throw new ProjectFileError(t('importInvalid'));
   const out = { ...o, site: o.site.filter(siteOk), existing: o.existing.filter(existingOk) } as Project;
-  if (Array.isArray(o.facilities)) out.facilities = o.facilities.filter(facilityOk); else delete out.facilities;
+  if (Array.isArray(o.facilities)) out.facilities = o.facilities.filter(facilityOk).filter(((s) => (f: any) => !s.has(f.properties.id) && s.add(f.properties.id))(new Set<string>())); else delete out.facilities;
   if (Array.isArray(o.holes)) out.holes = cleanHoles(o.holes); else delete out.holes;
   if (Array.isArray(o.ignored)) out.ignored = o.ignored.filter((x: unknown) => typeof x === 'string'); else delete out.ignored;
   if (o.ignoreReasons && typeof o.ignoreReasons === 'object' && !Array.isArray(o.ignoreReasons)) {

@@ -112,6 +112,13 @@ describe('B8: nächster der drei Abschläge, Weg-Zuschlag', () => {
     expect(find(proj(b, { existing: [path(100)] }), 'B8')).toHaveLength(0);
     expect(find(proj(b, { existing: [{ ...path(100), properties: { ...path(100).properties, deleted: true } }] }), 'B8')).toHaveLength(1);
   });
+  test('Weg nur am Grün oder nur am Abschlag, Hecke: kein Bonus', () => {
+    const b = at(100), seg = (from: number, to: number): Facility => ({ type: 'Feature', properties: { id: 'f2', kind: 'golfpath' },
+      geometry: { type: 'LineString', coordinates: [destination(a.green, 90, from), destination(a.green, 90, to)] } });
+    expect(find(proj(b, { facilities: [seg(0, 40)] }), 'B8')).toHaveLength(1); // green end only
+    expect(find(proj(b, { facilities: [seg(60, 100)] }), 'B8')).toHaveLength(1); // tee end only
+    expect(find(proj(b, { existing: [feat('hedge', golfpath(100).geometry)] }), 'B8')).toHaveLength(1);
+  });
   test('200 m mit Weg: gelb (soll 120), nicht rot', () => {
     const f = find(proj(at(200), { facilities: [golfpath(200)] }), 'B8');
     expect(f).toHaveLength(1); expect(f[0].severity).toBe('warn'); expect(f[0].messageKey).toBe('ruleB8PathMsg'); expect(f[0].vars.soll).toBe(120);

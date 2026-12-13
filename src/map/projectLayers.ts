@@ -70,6 +70,7 @@ export function renderProject(map: maplibregl.Map, p: Project): void {
   fac('ogm-fac-point', 'circle', ['==', ['geometry-type'], 'Point'], { 'circle-color': facColor(), 'circle-radius': 7, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 });
   fac('ogm-fac-label', 'symbol', ['==', ['geometry-type'], 'Point'], { 'text-color': '#222', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
     { 'text-field': ['match', ['get', 'kind'], 'wc', 'WC', 'shelter', '⛺', ''], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, -1.4], 'text-allow-overlap': true });
+  map.setLayerZoomRange('ogm-fac-label', 15, 24);
   map.addLayer({ id: 'ogm-fsel-line', type: 'line', source: 'ogm-facilities', filter: SEL_NONE, paint: { 'line-color': '#ffeb3b', 'line-width': 7, 'line-opacity': 0.8 } }, 'ogm-fac-line');
   map.addLayer({ id: 'ogm-fsel-point', type: 'circle', source: 'ogm-facilities', filter: SEL_NONE, paint: { 'circle-color': '#ffeb3b', 'circle-radius': 12, 'circle-opacity': 0.8 } }, 'ogm-fac-point');
   map.addLayer({ id: 'ogm-sel-line', type: 'line', source: 'ogm-existing', filter: SEL_NONE, paint: { 'line-color': '#ffeb3b', 'line-width': 7, 'line-opacity': 0.8 } }, 'ogm-existing-line');

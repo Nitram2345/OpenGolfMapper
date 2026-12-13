@@ -36,3 +36,18 @@ test('RANGE: 300×100 (37° gedreht) ok, 200×100 und 300×60 → Hinweis', () =
   expect(f).toHaveLength(1); expect(f[0].ruleId).toBe('RANGE'); expect(f[0].vars).toEqual({ ist: '200 × 100 m', soll: '250 × 80 m' });
   expect(checkFacilities(withRange(rect(300, 60, 0)))).toHaveLength(1);
 });
+
+test('RANGE: kantenparallel exakt (300×78 → Hinweis, 300×82 → ok bei 37,5°)', () => {
+  expect(checkFacilities(withRange(rect(300, 78, 37.5)))).toHaveLength(1);
+  expect(checkFacilities(withRange(rect(300, 82, 37.5)))).toHaveLength(0);
+});
+
+test('Validierung: doppelte IDs, zu kurze Ringe/Linien verworfen', () => {
+  const id = crypto.randomUUID();
+  const mk = (kind: string, geometry: GeoJSON.Geometry, i = crypto.randomUUID()) => ({ type: 'Feature', geometry, properties: { id: i, kind } });
+  const pt: GeoJSON.Point = { type: 'Point', coordinates: [13, 52] };
+  const p = { ...newProject(), facilities: [mk('wc', pt, id), mk('wc', pt, id),
+    mk('range', { type: 'Polygon', coordinates: [[[13, 52], [13.1, 52], [13, 52]]] }),
+    mk('golfpath', { type: 'LineString', coordinates: [[13, 52]] }), mk('golfpath', { type: 'LineString', coordinates: [[13, 52], [13.1, 52]] })] };
+  expect(parseProjectFile(JSON.stringify(p)).facilities!.map((f) => f.properties.kind)).toEqual(['wc', 'golfpath']);
+});
