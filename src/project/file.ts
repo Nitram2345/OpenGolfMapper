@@ -16,11 +16,24 @@ const siteOk = (f: any) => baseOk(f) && f.geometry.type === 'Polygon' && f.geome
 const existingOk = (f: any) =>
   baseOk(f) && GEOMS.includes(f.geometry.type) && KINDS.includes(f.properties.kind) && (f.properties.source === 'osm' || f.properties.source === 'user');
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const pointOk = (c: any) => Array.isArray(c) && c.length === 2 && c.every((n) => Number.isFinite(n));
+const holeOk = (h: any) =>
+  typeof h?.id === 'string' && UUID_RE.test(h.id) && Number.isInteger(h.number) && h.number >= 1
+  && [3, 4, 5].includes(h.par) && pointOk(h.tee) && pointOk(h.green) && Array.isArray(h.bends) && h.bends.every(pointOk)
+  && (h.name === undefined || (typeof h.name === 'string' && h.name.length <= 60));
+
 export function validateProject(o: any): Project {
   if (typeof o?.schema === 'number' && o.schema > 1) throw new ProjectFileError(t('importNewerSchema'));
   if (o?.schema !== 1 || !Array.isArray(o.site) || !Array.isArray(o.existing)
     || typeof o.id !== 'string' || typeof o.name !== 'string') throw new ProjectFileError(t('importInvalid'));
-  return { ...o, site: o.site.filter(siteOk), existing: o.existing.filter(existingOk) } as Project;
+  const out = { ...o, site: o.site.filter(siteOk), existing: o.existing.filter(existingOk) } as Project;
+  if (Array.isArray(o.holes)) out.holes = o.holes.filter(holeOk); else delete out.holes;
+  if (Array.isArray(o.ignored)) out.ignored = o.ignored.filter((x: unknown) => typeof x === 'string'); else delete out.ignored;
+  if (o.ruleOverrides && typeof o.ruleOverrides === 'object') {
+    out.ruleOverrides = Object.fromEntries(Object.entries(o.ruleOverrides).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) as Record<string, number>;
+  } else delete out.ruleOverrides;
+  return out;
 }
 
 export function parseProjectFile(text: string): Project {

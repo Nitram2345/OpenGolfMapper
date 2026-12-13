@@ -7,6 +7,7 @@ import kinks from '@turf/kinks';
 import { featureCollection } from '@turf/helpers';
 import { t } from '../i18n/de';
 import type { Project, Target } from '../project/model';
+import { localFrame } from '../geo/metric';
 
 type Site = GeoJSON.Feature<GeoJSON.Polygon>[];
 type Area = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
@@ -19,7 +20,6 @@ export const CORRIDOR = {
 export interface SiteCheck { grossHa: number; netHa: number; forestHa: number; longestCorridorM: number; errors: string[] }
 export type Light = 'green' | 'yellow' | 'red';
 
-const M_PER_DEG = 111195; // turf's earth radius
 const DEFAULT_PATH_WIDTH_M = 3;
 
 const uni = (fs: Area[]): Area | null => (fs.length < 2 ? (fs[0] ?? null) : (union(featureCollection(fs)) as Area | null));
@@ -34,9 +34,8 @@ export function corridorLength(a: Area, widthM: number): number {
   const inner = buffer(a, -widthM / 2, { units: 'meters' }) as Area | undefined;
   if (!inner) return 0;
   const polys = inner.geometry.type === 'Polygon' ? [inner.geometry.coordinates] : inner.geometry.coordinates;
-  const [lng0, lat0] = polys[0][0][0];
-  const kx = M_PER_DEG * Math.cos((lat0 * Math.PI) / 180);
-  const rings = polys.flat().map((r) => r.map(([x, y]) => [(x - lng0) * kx, (y - lat0) * M_PER_DEG]));
+  const { toM } = localFrame(polys[0][0][0] as [number, number]);
+  const rings = polys.flat().map((r) => r.map((c) => toM(c as [number, number])));
   const STEP = 20;
   let best = 0;
   for (let deg = 0; deg < 180; deg += 10) {
