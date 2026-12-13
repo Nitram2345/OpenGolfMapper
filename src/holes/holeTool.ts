@@ -3,6 +3,7 @@ import { bearingDeg, type LngLat } from '../geo/metric';
 import { t } from '../i18n/de';
 import type { Project } from '../project/model';
 import type { Store } from '../state/store';
+import { createMagnifier } from '../ui/magnifier';
 import type { Shell } from '../ui/shell';
 import { createHoleCard } from './holeCard';
 import { lengthM } from './geometry';
@@ -36,10 +37,13 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   let preview: Hole | null = null;
   let own = false; // true while the drag itself writes to the store
   let capId: number | null = null;
+  let touch = false;
   const el = shell.panelEl;
   const box = map.getCanvasContainer();
+  const outer = map.getContainer();
   const cardEl = document.createElement('div');
   const hintEl = document.createElement('p');
+  const mag = createMagnifier(map);
   const card = createHoleCard(cardEl, store, map, () => selected, () => select(null));
   const holes = () => store.get().holes ?? [];
 
@@ -62,12 +66,18 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   const hit = (x: number, y: number, layers: string[]) =>
     map.queryRenderedFeatures([[x - HIT_PX, y - HIT_PX], [x + HIT_PX, y + HIT_PX]], { layers: layers.filter((l) => map.getLayer(l)) })[0];
   const ll = (x: number, y: number): LngLat => { const c = map.unproject([x, y]); return [c.lng, c.lat]; };
+  const lens = (g: Gesture, x: number, y: number) => (g.kind === 'handle' ? { x: x + g.ox, y: y + g.oy } : { x, y });
   const previewTo = (g: Extract<Gesture, { kind: 'place' }>, x: number, y: number) => {
     if (Math.hypot(x - g.x, y - g.y) < TAP_PX) { preview = null; return; }
     preview = newHole(store.get(), g.start, bearingDeg(g.start, ll(x, y)));
     hintEl.textContent = `${t('holePreview', { n: preview.number, m: Math.round(lengthM(preview)) })}`;
   };
 
+  // MapLibre listens for touch/mouse events on the canvas container. In the capture phase on its parent we hide
+  // single-touch and left-mouse starts from it, so one finger places/drags; two fingers reach MapLibre and pan/zoom/rotate.
+  const shield = (e: Event) => {
+    if (e instanceof TouchEvent ? e.touches.length === 1 : (e as MouseEvent).button === 0 && !(e as MouseEvent).ctrlKey) e.stopPropagation();
+  };
   const down = (e: PointerEvent) => {
     if (!e.isPrimary || e.button > 0) { if (gesture) cancel(); return; } // 2nd finger: leave to map gestures
     const [x, y] = pt(e);
@@ -85,10 +95,13 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     }
     capId = e.pointerId;
     box.setPointerCapture(e.pointerId);
+    touch = e.pointerType === 'touch';
+    if (touch) mag.show(lens(gesture, x, y));
   };
   const move = (e: PointerEvent) => {
     if (!gesture) return;
     const [x, y] = pt(e);
+    if (touch) mag.show(lens(gesture, x, y));
     if (gesture.kind === 'place') { previewTo(gesture, x, y); paint(); return; }
     const g = gesture;
     if (!g.moved && Math.hypot(x - g.x, y - g.y) < TAP_PX / 2) return; // jitter during a tap
@@ -101,6 +114,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   const up = (e: PointerEvent) => {
     const g = gesture;
     gesture = null;
+    mag.hide();
     if (!g) return;
     const [x, y] = pt(e);
     if (g.kind === 'handle') {
@@ -117,6 +131,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     const g = gesture;
     gesture = null;
     preview = null;
+    mag.hide();
     try { if (capId !== null) box.releasePointerCapture(capId); } catch { /* already released */ }
     if (g?.kind === 'handle' && g.moved) store.set(() => g.before, { history: false });
     paint(); render();
@@ -124,7 +139,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
 
   store.subscribe(() => {
     if (!active) return;
-    if (gesture && !own) { gesture = null; preview = null; } // store changed mid-drag (e.g. undo): abandon the drag
+    if (gesture && !own) { gesture = null; preview = null; mag.hide(); } // store changed mid-drag (e.g. undo): abandon the drag
     if (selected && !holes().some((h) => h.id === selected)) selected = null;
     paint();
     if (!gesture) render(); // keeps the card in sync with undo/redo
@@ -132,8 +147,10 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   return {
     enter() {
       active = true;
-      map.dragPan.disable();
       map.doubleClickZoom.disable();
+      outer.addEventListener('touchstart', shield, true);
+      outer.addEventListener('mousedown', shield, true);
+      map.getCanvas().style.touchAction = 'none';
       box.addEventListener('pointerdown', down);
       box.addEventListener('pointermove', move);
       box.addEventListener('pointerup', up);
@@ -145,8 +162,10 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
       cancel();
       active = false;
       selected = null;
-      map.dragPan.enable();
       map.doubleClickZoom.enable();
+      outer.removeEventListener('touchstart', shield, true);
+      outer.removeEventListener('mousedown', shield, true);
+      map.getCanvas().style.touchAction = '';
       box.removeEventListener('pointerdown', down);
       box.removeEventListener('pointermove', move);
       box.removeEventListener('pointerup', up);
@@ -155,5 +174,6 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
       el.replaceChildren();
     },
     selected: () => selected,
+    isGestureActive: () => gesture !== null,
   };
 }

@@ -51,8 +51,9 @@ map.on('error', (e) => {
 shell.onSettings(() => openSettings((s) => applyImagery(map, s)));
 
 const store = createStore<Project>(newProject());
-shell.onUndo(() => store.undo());
-shell.onRedo(() => store.redo());
+// a drag preview must not reach the undo/redo stacks
+shell.onUndo(() => !holeTool?.isGestureActive() && store.undo());
+shell.onRedo(() => !holeTool?.isGestureActive() && store.redo());
 const draw = createDrawController(map);
 siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell));
 editTool = createEditTool(store, shell, draw, map);
