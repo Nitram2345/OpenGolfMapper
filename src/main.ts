@@ -69,7 +69,7 @@ shell.onImport(async (file) => {
 loadLastProject().then(
   (p) => {
     store.replace(p ?? store.get());
-    createAutosave(store, undefined, () => (shell.statusEl.textContent = t('autosaveUnavailable')));
+    createAutosave(store, undefined, () => shell.setWarning(t('autosaveUnavailable')));
   },
-  () => (shell.statusEl.textContent = t('autosaveUnavailable')),
+  () => shell.setWarning(t('autosaveUnavailable')),
 );

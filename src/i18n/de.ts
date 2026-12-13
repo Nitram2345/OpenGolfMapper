@@ -43,6 +43,7 @@ export const de = {
   kind_power_mast: 'Strommasten', kind_blocked: 'Sperrflächen',
   cancel: 'Abbrechen',
   checkInvalid: 'Ungültige Geländeform (Linien kreuzen sich).',
+  checkFailed: 'Prüfung nicht möglich (ungültige Geometrie).',
   checkGross: 'Brutto',
   checkNet: 'Netto',
   checkForest: 'davon Wald',

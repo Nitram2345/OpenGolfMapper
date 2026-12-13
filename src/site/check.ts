@@ -70,8 +70,8 @@ export function checkSite(p: Project): SiteCheck {
     const polys = (kinds: string[]): Area[] =>
       live.filter((f) => kinds.includes(f.properties.kind) && /Polygon$/.test(f.geometry.type)) as Area[];
     const paths = live
-      .filter((f) => f.properties.kind === 'path' && f.geometry.type === 'LineString')
-      .map((f) => buffer(f.geometry as GeoJSON.LineString, (f.properties.widthM ?? DEFAULT_PATH_WIDTH_M) / 2, { units: 'meters' }) as Area);
+      .filter((f) => f.properties.kind === 'path' && /LineString$/.test(f.geometry.type))
+      .map((f) => buffer(f.geometry as GeoJSON.LineString | GeoJSON.MultiLineString, (f.properties.widthM ?? DEFAULT_PATH_WIDTH_M) / 2, { units: 'meters' }) as Area);
     const obstacles = uni([...polys(['building', 'water', 'blocked']), ...paths]);
     const net = obstacles ? (difference(featureCollection([site, obstacles])) as Area | null) : site;
     const forest = uni(polys(['forest']));
@@ -84,7 +84,7 @@ export function checkSite(p: Project): SiteCheck {
       errors: [],
     };
   } catch {
-    return { ...ZERO, errors: [t('checkInvalid')] };
+    return { ...ZERO, errors: [t('checkFailed')] };
   }
 }
 

@@ -6,6 +6,7 @@ export interface Shell {
   mapEl: HTMLElement;
   panelEl: HTMLElement;
   statusEl: HTMLElement;
+  setWarning(text: string | null): void;
   setActiveTool(id: ToolId): void;
   setUndoState(canUndo: boolean, canRedo: boolean): void;
   onUndo(cb: () => void): void;
@@ -28,6 +29,7 @@ const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting'][] = [
 export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Shell {
   root.innerHTML = `
     <div id="status" class="status"></div>
+    <div id="warning" class="warning" role="alert" hidden></div>
     <div id="map"></div>
     <nav class="toolbar">
       ${TOOLS.map(([id, icon, key]) => `<button data-tool="${id}" aria-label="${t(key)}"><span>${icon}</span><b>${t(key)}</b></button>`).join('')}
@@ -68,6 +70,11 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     mapEl: q('#map'),
     panelEl: q('.panel-body'),
     statusEl: q('#status'),
+    setWarning(text) {
+      const w = q('#warning');
+      w.textContent = text ?? '';
+      w.hidden = !text;
+    },
     setActiveTool: (id) => toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === id)),
     setUndoState(u, r) {
       undoB.disabled = !u;

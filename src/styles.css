@@ -44,3 +44,7 @@ dialog.settings select, dialog.settings input { display: block; width: 100%; min
 #menu button { display: block; min-height: 44px; min-width: 44px; margin: 8px 0; }
 .panel-body section { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .panel-body [data-add] { margin: 2px; }
+
+.warning { position: absolute; top: 40px; left: 8px; right: 8px; z-index: 3; padding: 6px 12px; font-size: 14px; background: #fde8e8; color: #7a1010; border-radius: 8px; }
+.warning[hidden] { display: none; }
+@media (min-width: 1024px) { .warning { top: 36px; left: 72px; right: 308px; } }
