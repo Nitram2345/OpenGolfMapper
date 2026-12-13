@@ -1,4 +1,4 @@
-import { t } from '../i18n/de';
+import { de, t } from '../i18n/de';
 import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import type { Shell } from '../ui/shell';
@@ -10,6 +10,7 @@ export function setRuleOverride(p: Project, ruleKey: string, value: number | nul
   if (value === null) delete o[ruleKey];
   else if (Number.isFinite(value) && value >= 0) o[ruleKey] = value;
   else return p;
+  if (JSON.stringify(o) === JSON.stringify(p.ruleOverrides ?? {})) return p; // nothing changed
   return { ...p, ruleOverrides: o, updatedAt: new Date().toISOString() };
 }
 
@@ -37,11 +38,13 @@ export function createRulesDialog(store: Store<Project>, shell: Shell): () => vo
           const raw = inp.value.trim();
           const v = raw === '' ? NaN : Number(raw);
           if (!Number.isFinite(v) || v < 0) { inp.value = String(store.get().ruleOverrides?.[rk] ?? def); return; }
-          store.set((q) => setRuleOverride(q, rk, v === def ? null : v));
+          const n = setRuleOverride(store.get(), rk, v === def ? null : v);
+          if (n !== store.get()) store.set(() => n);
         };
-        const row = el('label', k + (u ? ` (${u})` : ''), { className: 'rule-row' });
+        const fk = `ruleField_${k}` as Parameters<typeof t>[0];
+        const row = el('label', (fk in de ? t(fk) : k) + (u ? ` (${u})` : ''), { className: 'rule-row' });
         row.append(inp, el('small', `${t('rulesDefault')}: ${def}${u ? ' ' + u : ''}`),
-          el('button', t('rulesReset'), { type: 'button', onclick: () => { store.set((q) => setRuleOverride(q, rk, null)); inp.value = String(def); } }));
+          el('button', t('rulesReset'), { type: 'button', onclick: () => { if (store.get().ruleOverrides?.[rk] !== undefined) store.set((q) => setRuleOverride(q, rk, null)); inp.value = String(def); } }));
         box.append(row);
       }
       dlg.append(box);

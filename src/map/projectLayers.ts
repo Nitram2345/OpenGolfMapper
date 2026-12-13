@@ -22,7 +22,11 @@ export function setSelection(map: maplibregl.Map, id: string | null): void {
   for (const l of ['ogm-sel-line', 'ogm-sel-point']) if (map.getLayer(l)) map.setFilter(l, f);
 }
 
+const seen = new WeakMap<maplibregl.Map, { site: unknown; existing: unknown }>();
 export function renderProject(map: maplibregl.Map, p: Project): void {
+  // hole drags change only p.holes: skip re-uploading site/mask/existing (up to 2000 features) when their references are unchanged
+  const prev = seen.get(map);
+  seen.set(map, { site: p.site, existing: p.existing });
   const mask: GeoJSON.FeatureCollection = {
     type: 'FeatureCollection',
     features: p.site.length
@@ -36,7 +40,7 @@ export function renderProject(map: maplibregl.Map, p: Project): void {
   };
   for (const [id, d] of Object.entries(data)) {
     const s = map.getSource(id) as maplibregl.GeoJSONSource | undefined;
-    if (s) s.setData(d);
+    if (s) { if (prev && prev.site === p.site && prev.existing === p.existing) continue; s.setData(d); }
     else map.addSource(id, { type: 'geojson', data: d });
   }
   const holes = () => renderHoles(map, p.holes ?? []);

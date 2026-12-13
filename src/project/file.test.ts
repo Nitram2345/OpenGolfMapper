@@ -46,3 +46,11 @@ describe('Löcher und Regelfelder', () => {
     expect(r.ruleOverrides).toBeUndefined();
   });
 });
+
+test('ruleOverrides negativ und Koordinaten außerhalb des Bereichs verworfen', () => {
+  const p = { ...newProject(), ruleOverrides: { a: -1, b: 5 } };
+  expect(parseProjectFile(JSON.stringify(p)).ruleOverrides).toEqual({ b: 5 });
+  const h = validHoleFixture;
+  const bad = { ...newProject(), holes: [{ ...h, tee: [200, 0] }, { ...h, id: crypto.randomUUID(), green: [0, 91] }] };
+  expect(parseProjectFile(JSON.stringify(bad)).holes).toEqual([]);
+});

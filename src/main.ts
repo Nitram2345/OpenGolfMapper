@@ -34,6 +34,7 @@ const selectTool = (id: ToolId) => {
   if (id === 'existing') editTool?.enter();
   if (id === 'hole') holeTool?.enter();
   if (id === 'measure') measureTool?.enter();
+  findings?.setMarkersHidden(id === 'hole'); // markers would cover the hole handles
 };
 const shell = createShell(document.getElementById('app')!, selectTool);
 shell.setActiveTool('pan');

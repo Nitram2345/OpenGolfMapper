@@ -13,7 +13,8 @@ export const holeSummary = (holes: Hole[]) => ({
 });
 
 export function createHoleCard(el: HTMLElement, store: Store<Project>, map: maplibregl.Map,
-  getSelected: () => string | null, onDeleted: () => void): { render(): void } {
+  getSelected: () => string | null, onDeleted: () => void): { render(): void; isQuiet(): boolean } {
+  let quiet = false;
   const edit = (id: string, f: (h: Hole) => Hole) =>
     store.set((p) => ({ ...p, holes: (p.holes ?? []).map((h) => (h.id === id ? f(h) : h)), updatedAt: new Date().toISOString() }));
   const btn = (label: string, onclick: () => void, pressed?: boolean) => {
@@ -33,7 +34,10 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     ([3, 4, 5] as Par[]).forEach((par) => pars.append(btn(`Par ${par}`, () => edit(h.id, (x) => setPar(x, par)), h.par === par)));
     const name = document.createElement('input');
     name.maxLength = 60; name.value = h.name ?? ''; name.placeholder = t('holeName'); name.setAttribute('aria-label', t('holeName'));
-    name.onchange = () => edit(h.id, (x) => ({ ...x, name: name.value.trim() || undefined }));
+    name.onchange = () => { // the caller skips re-rendering for this change: a rebuild would swallow the tap that caused the blur
+      quiet = true;
+      try { edit(h.id, (x) => ({ ...x, name: name.value.trim() || undefined })); } finally { quiet = false; }
+    };
     const sig = btn(t('holeSignature'), () => edit(h.id, (x) => ({ ...x, signature: !x.signature })), !!h.signature);
     const num = (dir: -1 | 1) => () =>
       store.set((p) => ({ ...p, holes: moveHoleNumber(p.holes ?? [], h.id, dir), updatedAt: new Date().toISOString() }));
@@ -48,5 +52,5 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
         onDeleted();
       }));
   }
-  return { render };
+  return { render, isQuiet: () => quiet };
 }

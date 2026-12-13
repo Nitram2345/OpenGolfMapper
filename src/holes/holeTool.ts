@@ -82,7 +82,9 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   // Mouse pan (MapLibre's is left-button only, which belongs to the tool here): middle button or Space + left drag.
   let space = false, pan: { x: number; y: number; id: number } | null = null;
   const key = (e: KeyboardEvent) => {
-    if (e.code === 'Space' && !(e.target as Element).closest?.('input,textarea,button,select')) { space = e.type === 'keydown'; if (space) e.preventDefault(); }
+    if (e.code !== 'Space') return;
+    if (e.type === 'keyup') { space = false; return; }
+    if (!(e.target as Element).closest?.('input,textarea,button,select,a,summary,[contenteditable],[tabindex],[role=button]')) { space = true; e.preventDefault(); }
   };
   const panDown = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || !(e.button === 1 || (e.button === 0 && space))) return false;
@@ -92,7 +94,9 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     box.setPointerCapture(e.pointerId);
     return true;
   };
+  const blur = () => { space = false; };
   const down = (e: PointerEvent) => {
+    if (pan) return;
     if (panDown(e)) return;
     if (!e.isPrimary || e.button > 0) { if (gesture) cancel(); return; } // 2nd finger: leave to map gestures
     const [x, y] = pt(e);
@@ -114,7 +118,9 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     if (touch) mag.show(lens(gesture, x, y));
   };
   const move = (e: PointerEvent) => {
-    if (pan) { map.panBy([pan.x - e.clientX, pan.y - e.clientY], { animate: false }); pan.x = e.clientX; pan.y = e.clientY; return; }
+    if (pan) {
+      if (e.pointerId !== pan.id) return;
+      map.panBy([pan.x - e.clientX, pan.y - e.clientY], { animate: false }); pan.x = e.clientX; pan.y = e.clientY; return; }
     if (!gesture) return;
     const [x, y] = pt(e);
     if (touch) mag.show(lens(gesture, x, y));
@@ -128,7 +134,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     own = false;
   };
   const up = (e: PointerEvent) => {
-    if (pan) { pan = null; return; }
+    if (pan) { if (e.pointerId === pan.id) pan = null; return; }
     const g = gesture;
     gesture = null;
     mag.hide();
@@ -159,7 +165,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     if (gesture && !own) { gesture = null; preview = null; mag.hide(); } // store changed mid-drag (e.g. undo): abandon the drag
     if (selected && !holes().some((h) => h.id === selected)) selected = null;
     paint();
-    if (!gesture) render(); // keeps the card in sync with undo/redo
+    if (!gesture && !card.isQuiet()) render(); // keeps the card in sync with undo/redo
   });
   return {
     enter() {
@@ -167,6 +173,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
       map.doubleClickZoom.disable();
       window.addEventListener('keydown', key);
       window.addEventListener('keyup', key);
+      window.addEventListener('blur', blur);
       outer.addEventListener('touchstart', shield, true);
       outer.addEventListener('mousedown', shield, true);
       map.getCanvas().style.touchAction = 'none';
@@ -184,6 +191,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
       map.doubleClickZoom.enable();
       window.removeEventListener('keydown', key);
       window.removeEventListener('keyup', key);
+      window.removeEventListener('blur', blur);
       space = false; pan = null;
       outer.removeEventListener('touchstart', shield, true);
       outer.removeEventListener('mousedown', shield, true);

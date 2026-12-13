@@ -23,7 +23,7 @@ function ensureLayers(map: maplibregl.Map, open: Finding[]): void {
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', props: Partial<HTMLElementTagNameMap[K]> = {}) =>
   Object.assign(document.createElement(tag), { textContent: text }, props);
 
-export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, shell: Shell, isMapReady: () => boolean): { refresh(): void } {
+export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, shell: Shell, isMapReady: () => boolean): { refresh(): void; setMarkersHidden(h: boolean): void } {
   let all: Finding[] = [];
   const split = () => splitFindings(all, store.get().ignored ?? []);
   const msg = (f: Finding) => t(f.messageKey as Parameters<typeof t>[0], f.vars);
@@ -32,7 +32,7 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
   const dlg = el('dialog', '', { className: 'settings findings' });
   shell.root.append(dlg);
   let view: { kind: 'card'; key: string } | { kind: 'list' } | null = null;
-  const closeBtn = () => el('button', t('close'), { onclick: () => { view = null; dlg.close(); } });
+  const closeBtn = () => el('button', t('close'), { onclick: () => dlg.close() });
   const open = () => { if (!dlg.open) dlg.showModal(); };
 
   function renderDialog() {
@@ -40,11 +40,11 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
     dlg.replaceChildren();
     if (view.kind === 'card') {
       const k = view.key, f = all.find((x) => x.key === k);
-      if (!f) { view = null; dlg.close(); return; }
+      if (!f) { dlg.close(); return; }
       const rule = RULES.find((r) => r.id === f.ruleId)!;
       dlg.append(el('h2', ruleTitle(f)), el('p', msg(f)), el('p', t(rule.reasonKey as Parameters<typeof t>[0])));
       if (rule.noteKey) dlg.append(el('p', t(rule.noteKey as Parameters<typeof t>[0])));
-      dlg.append(el('button', t('findingsIgnore'), { onclick: () => { store.set((p) => ignoreFinding(p, f.key)); view = null; dlg.close(); } }), closeBtn());
+      dlg.append(el('button', t('findingsIgnore'), { onclick: () => { store.set((p) => ignoreFinding(p, f.key)); dlg.close(); } }), closeBtn());
       return;
     }
     const { open: o, ignored } = split();
@@ -55,7 +55,7 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
       for (const f of fs) {
         const li = el('li');
         const b = el('button', `${f.severity === 'hard' ? '● ' : ''}${ruleTitle(f)}: ${msg(f)}`, { className: `entry ${f.severity === 'hard' ? 'hard' : ''}`,
-          onclick: () => { view = null; dlg.close(); map.easeTo({ center: f.at, zoom: Math.max(map.getZoom(), 17) }); } });
+          onclick: () => { dlg.close(); map.easeTo({ center: f.at, zoom: Math.max(map.getZoom(), 17) }); } });
         li.append(b);
         if (recheck) li.append(el('button', t('findingsRecheck'), { onclick: () => store.set((p) => unignoreFinding(p, f.key)) }));
         ul.append(li);
@@ -70,20 +70,24 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
   dlg.addEventListener('close', () => { view = null; });
 
   const openList = () => { view = { kind: 'list' }; renderDialog(); open(); };
+  let hidden = false;
+  const applyHidden = () => { for (const l of [SRC, `${SRC}-bang`]) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', hidden ? 'none' : 'visible'); };
   function refresh() {
     const { open: o, ignored } = split();
     shell.setFindings(o.length, o.filter((f) => f.severity === 'hard').length, ignored.length, openList);
-    if (isMapReady()) ensureLayers(map, o);
+    if (isMapReady()) { ensureLayers(map, o); applyHidden(); }
     renderDialog();
   }
   const recompute = () => { all = runChecks(store.get()); refresh(); };
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let last: unknown[] = [];
+  let lastId = store.get().id;
   const deps = (p: Project) => [p.holes, p.existing, p.site, p.ruleOverrides, p.target];
   store.subscribe((p) => {
     // ignore/recheck changes only `ignored`: re-split without re-running the checks
-    if (deps(p).every((x, i) => x === last[i])) return refresh();
+    if (p.id !== lastId) { lastId = p.id; clearTimeout(timer); last = deps(p); return recompute(); } // load/import/new: no stale findings
+    if (deps(p).every((x, i) => x === last[i])) { clearTimeout(timer); return refresh(); } // reverted (e.g. undo) before the debounce fired
     clearTimeout(timer);
     timer = setTimeout(() => { last = deps(store.get()); recompute(); }, 300);
   });
@@ -97,5 +101,5 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
   map.on('mouseleave', SRC, () => (map.getCanvas().style.cursor = ''));
   last = deps(store.get());
   recompute();
-  return { refresh: recompute };
+  return { refresh: recompute, setMarkersHidden: (h) => { hidden = h; applyHidden(); } };
 }

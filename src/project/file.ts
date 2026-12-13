@@ -17,7 +17,7 @@ const existingOk = (f: any) =>
   baseOk(f) && GEOMS.includes(f.geometry.type) && KINDS.includes(f.properties.kind) && (f.properties.source === 'osm' || f.properties.source === 'user');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const pointOk = (c: any) => Array.isArray(c) && c.length === 2 && c.every((n) => Number.isFinite(n));
+const pointOk = (c: any) => Array.isArray(c) && c.length === 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
 const holeOk = (h: any) =>
   typeof h?.id === 'string' && UUID_RE.test(h.id) && Number.isInteger(h.number) && h.number >= 1
   && [3, 4, 5].includes(h.par) && pointOk(h.tee) && pointOk(h.green) && Array.isArray(h.bends) && h.bends.every(pointOk)
@@ -38,7 +38,7 @@ export function validateProject(o: any): Project {
   if (Array.isArray(o.holes)) out.holes = cleanHoles(o.holes); else delete out.holes;
   if (Array.isArray(o.ignored)) out.ignored = o.ignored.filter((x: unknown) => typeof x === 'string'); else delete out.ignored;
   if (o.ruleOverrides && typeof o.ruleOverrides === 'object' && !Array.isArray(o.ruleOverrides)) {
-    out.ruleOverrides = Object.fromEntries(Object.entries(o.ruleOverrides).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) as Record<string, number>;
+    out.ruleOverrides = Object.fromEntries(Object.entries(o.ruleOverrides).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0)) as Record<string, number>;
   } else delete out.ruleOverrides;
   return out;
 }

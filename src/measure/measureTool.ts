@@ -30,7 +30,7 @@ export function createMeasureTool(map: maplibregl.Map, shell: Shell, onExit: () 
       paint: { 'text-color': '#ffffff', 'text-halo-color': '#b71c1c', 'text-halo-width': 2 } });
   }
   const set = (id: string, d: GeoJSON.FeatureCollection) => (map.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData(d);
-  const m = (n: number) => `${Math.round(n)} m`;
+  const m = (n: number) => t('measureM', { m: Math.round(n) });
 
   function render() {
     const { segmentsM, totalM } = measureLabels(pts);
@@ -49,6 +49,7 @@ export function createMeasureTool(map: maplibregl.Map, shell: Shell, onExit: () 
 
   return {
     enter() {
+      if (active) return;
       active = true;
       ensureLayers();
       map.doubleClickZoom.disable(); // a double tap adds two points, no zoom
@@ -62,6 +63,7 @@ export function createMeasureTool(map: maplibregl.Map, shell: Shell, onExit: () 
       map.off('click', click);
       map.doubleClickZoom.enable();
       render();
+      el.replaceChildren();
     },
   };
 }
