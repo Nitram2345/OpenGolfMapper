@@ -80,10 +80,12 @@ export function createDrawController(map: maplibregl.Map): DrawController {
       draw.setMode('static');
     },
   };
-  // draw.start() needs a loaded style: until the map's 'load' event, defer (latest call wins).
+  // draw.start() needs a loaded style: until the first 'load' event, defer (latest call wins).
+  // map.loaded() is false whenever tiles load, so track the first load with a flag instead.
+  let ready = map.loaded();
+  if (!ready) map.once('load', () => { ready = true; const f = pending; pending = undefined; f?.(); });
   const gate = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A) => {
-    if (map.loaded()) return fn(...a);
-    if (!pending) map.once('load', () => { const f = pending; pending = undefined; f?.(); });
+    if (ready) return fn(...a);
     pending = () => fn(...a);
   };
   return {
