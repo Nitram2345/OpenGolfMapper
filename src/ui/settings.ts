@@ -57,7 +57,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
   };
   esriOpt.disabled = !key.value;
   sel.onchange = sync;
-  key.oninput = sync;
+  key.onchange = sync;
   dlg.querySelector<HTMLButtonElement>('#s-close')!.onclick = () => dlg.close();
   dlg.onclose = () => dlg.remove();
   document.body.append(dlg);

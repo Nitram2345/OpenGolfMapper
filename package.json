@@ -17,9 +17,11 @@
   },
   "homepage": "https://github.com/Nitram2345/OpenGolfMapper#readme",
   "dependencies": {
+    "idb-keyval": "^6.3.0",
     "maplibre-gl": "^6.22.0"
   },
   "devDependencies": {
+    "@types/geojson": "^7946.0.16",
     "@vite-pwa/assets-generator": "^2.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

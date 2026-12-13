@@ -37,3 +37,8 @@ dialog.settings select, dialog.settings input { display: block; width: 100%; min
   .panel.collapsed .panel-body { display: block; }
   .status { left: 72px; right: 300px; top: 0; height: 32px; box-sizing: border-box; border-radius: 0; box-shadow: none; }
 }
+
+@media (max-width: 1023px) { .status:empty { display: none; } }
+.toast { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); z-index: 5; background: #333; color: #fff; padding: 10px 16px; border-radius: 8px; max-width: calc(100% - 32px); }
+.toast[hidden] { display: none; }
+#menu button { display: block; min-height: 44px; min-width: 44px; margin: 8px 0; }

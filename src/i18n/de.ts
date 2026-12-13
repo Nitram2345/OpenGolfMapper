@@ -14,6 +14,16 @@ export const de = {
   imageryEsri: 'Esri World Imagery (Schlüssel nötig)',
   esriKey: 'Esri-Schlüssel',
   esriRegister: 'Esri-Schlüssel kostenlos registrieren',
+  untitled: 'Unbenanntes Projekt',
+  importInvalid: 'Die Datei ist kein gültiges OpenGolfMapper-Projekt.',
+  importNewerSchema: 'Das Projekt stammt aus einer neueren Programmversion und kann nicht geöffnet werden.',
+  autosaveUnavailable: 'Automatisches Speichern nicht möglich – bitte exportieren',
+  menu: 'Menü',
+  menuNew: 'Neu',
+  menuExport: 'Exportieren',
+  menuImport: 'Importieren',
+  projectName: 'Projektname',
+  confirmNew: 'Neues Projekt anlegen? Das aktuelle Projekt wird ersetzt (vorher exportieren, wenn nötig).',
   esriKeyHint: 'Der Schlüssel wird nur in diesem Browser gespeichert.',
 };
 
