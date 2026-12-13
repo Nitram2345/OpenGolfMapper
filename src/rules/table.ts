@@ -1,13 +1,14 @@
 import type { Project } from '../project/model';
 
 export interface RuleDef { id: string; titleKey: string; values: Record<string, number>; severity: 'warn' | 'hard';
-  reasonKey: string; noteKey?: string }
+  reasonKey: string; noteKey?: string; ignorable?: boolean }
 
 const r = (id: string, values: Record<string, number> = {}, severity: 'warn' | 'hard' = 'warn', noteKey?: string): RuleDef =>
   ({ id, titleKey: `rule${id}Title`, reasonKey: `rule${id}Reason`, values, severity, ...(noteKey && { noteKey }) });
 
 export const RULES: RuleDef[] = [
   r('B3', { p3Min: 130, p3Max: 230, p4Min: 280, p4Max: 430, p5Min: 450, p5Max: 560 }),
+  { ...r('B3MAX', { p3MaxM: 235, p4MaxM: 435, p5MaxM: 575 }, 'hard'), ignorable: false },
   r('C1', { minM: 60, skipM: 60 }),
   r('C2', { minM: 70 }),
   r('C3', { minM: 50 }),

@@ -20,10 +20,10 @@ function ensureLayers(map: maplibregl.Map, open: Finding[]): void {
     paint: { 'text-color': ['case', ['get', 'hard'], '#ffffff', '#222222'] } });
 }
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', props: Partial<HTMLElementTagNameMap[K]> = {}) =>
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', props: Partial<HTMLElementTagNameMap[K]> = {}): HTMLElementTagNameMap[K] =>
   Object.assign(document.createElement(tag), { textContent: text }, props);
 
-export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, shell: Shell, isMapReady: () => boolean): { refresh(): void; setMarkersHidden(h: boolean): void } {
+export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, shell: Shell, isMapReady: () => boolean): { refresh(): void; setMarkersHidden(h: boolean): void; setPanelActive(on: boolean): void } {
   let all: Finding[] = [];
   const split = () => splitFindings(all, store.get().ignored ?? []);
   const msg = (f: Finding) => t(f.messageKey as Parameters<typeof t>[0], f.vars);
@@ -31,52 +31,75 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
 
   const dlg = el('dialog', '', { className: 'settings findings' });
   shell.root.append(dlg);
-  let view: { kind: 'card'; key: string } | { kind: 'list' } | null = null;
   const closeBtn = () => el('button', t('close'), { onclick: () => dlg.close() });
-  const open = () => { if (!dlg.open) dlg.showModal(); };
+  let panelOn = false, sel: string | null = null, ignoring: string | null = null, preset = '', extra = '';
+  const T = (k: string): string => t(k as never);
+  const PRESETS = ['Terrain', 'Design', 'Cleared', 'Other'];
 
-  function renderDialog() {
-    if (!view) return;
-    dlg.replaceChildren();
-    if (view.kind === 'card') {
-      const k = view.key, f = all.find((x) => x.key === k);
-      if (!f) { dlg.close(); return; }
-      const rule = RULES.find((r) => r.id === f.ruleId)!;
-      dlg.append(el('h2', ruleTitle(f)), el('p', msg(f)), el('p', t(rule.reasonKey as Parameters<typeof t>[0])));
-      if (rule.noteKey) dlg.append(el('p', t(rule.noteKey as Parameters<typeof t>[0])));
-      dlg.append(el('button', t('findingsIgnore'), { onclick: () => { store.set((p) => ignoreFinding(p, f.key)); dlg.close(); } }), closeBtn());
-      return;
-    }
-    const { open: o, ignored } = split();
-    dlg.append(el('h2', t('findingsTitle')));
-    const section = (title: string, fs: Finding[], recheck: boolean) => {
-      dlg.append(el('h3', `${title} (${fs.length})`));
+  function chooser(f: Finding): HTMLElement {
+    const box = el('div');
+    const sel_ = el('select', '', { onchange: () => { preset = sel_.value; sync(); } });
+    sel_.append(el('option', t('findingsReasonPick'), { value: '' }), ...PRESETS.map((k) => el('option', T(`findingsReason${k}`), { value: k })));
+    sel_.value = preset;
+    const txt = el('input', '', { value: extra, maxLength: 150, placeholder: t('findingsReasonText'), oninput: () => { extra = txt.value; sync(); } });
+    const ok = el('button', t('findingsIgnore'), { onclick: () => {
+      const r = preset === 'Other' ? extra : [T(`findingsReason${preset}`), extra.trim()].filter(Boolean).join(' – ');
+      ignoring = null; store.set((p) => ignoreFinding(p, f.key, r));
+    } });
+    const sync = () => { ok.disabled = !preset || (preset === 'Other' && !extra.trim()); };
+    sync();
+    box.append(el('label', t('findingsReasonLabel')), sel_, txt, ok, el('button', t('cancel'), { onclick: () => { ignoring = null; render(); } }));
+    return box;
+  }
+
+  /** The list, shared by dialog (Layout B) and side panel (Layout A). Entries expand inline; the list never closes. */
+  function list(): HTMLElement {
+    const { open: o, ignored } = split(), root = el('div', '', { className: 'findings' });
+    root.append(el('h2', t('findingsTitle')));
+    const section = (title: string, fs: Finding[], isIgnored: boolean) => {
+      root.append(el('h3', `${title} (${fs.length})`));
       const ul = el('ul');
       for (const f of fs) {
-        const li = el('li');
-        const b = el('button', `${f.severity === 'hard' ? '● ' : ''}${ruleTitle(f)}: ${msg(f)}`, { className: `entry ${f.severity === 'hard' ? 'hard' : ''}`,
-          onclick: () => { dlg.close(); map.easeTo({ center: f.at, zoom: Math.max(map.getZoom(), 17) }); } });
-        li.append(b);
-        if (recheck) li.append(el('button', t('findingsRecheck'), { onclick: () => store.set((p) => unignoreFinding(p, f.key)) }));
+        const li = el('li', '', { className: sel === f.key ? 'sel' : '' });
+        li.dataset.key = f.key;
+        li.append(el('button', `${f.severity === 'hard' ? '● ' : ''}${ruleTitle(f)}: ${msg(f)}`, { className: `entry ${f.severity === 'hard' ? 'hard' : ''}`,
+          onclick: () => { sel = f.key; ignoring = null; map.easeTo({ center: f.at, zoom: Math.max(map.getZoom(), 17) }); render(); } }));
+        const rule = RULES.find((r) => r.id === f.ruleId)!;
+        if (isIgnored) li.append(el('small', store.get().ignoreReasons?.[f.key] ?? t('findingsNoReason')));
+        if (sel === f.key) {
+          li.append(el('p', T(rule.reasonKey)));
+          if (rule.noteKey) li.append(el('p', T(rule.noteKey)));
+          if (isIgnored) li.append(el('button', t('findingsRecheck'), { onclick: () => store.set((p) => unignoreFinding(p, f.key)) }));
+          else if (rule.ignorable === false) li.append(el('p', t('findingsHard')));
+          else if (ignoring === f.key) li.append(chooser(f));
+          else li.append(el('button', t('findingsIgnore'), { onclick: () => { ignoring = f.key; preset = extra = ''; render(); } }));
+        }
         ul.append(li);
       }
-      dlg.append(ul);
+      root.append(ul);
     };
-    if (!o.length && !ignored.length) dlg.append(el('p', t('findingsNone')));
+    if (!o.length && !ignored.length) root.append(el('p', t('findingsNone')));
     section(t('findingsOpen'), o, false);
     section(t('findingsIgnored'), ignored, true);
-    dlg.append(closeBtn());
+    return root;
   }
-  dlg.addEventListener('close', () => { view = null; });
+  function render() {
+    if (panelOn) shell.panelEl.replaceChildren(list());
+    if (dlg.open) dlg.replaceChildren(list(), closeBtn());
+  }
+  const reveal = () => { // ponytail: sel may point to a finding that no longer exists; list just shows nothing expanded
+    const host = panelOn ? shell.panelEl : dlg;
+    [...host.querySelectorAll<HTMLElement>('li')].find((l) => l.dataset.key === sel)?.scrollIntoView({ block: 'nearest' });
+  };
 
-  const openList = () => { view = { kind: 'list' }; renderDialog(); open(); };
+  const openList = () => { dlg.showModal(); render(); };
   let hidden = false;
   const applyHidden = () => { for (const l of [SRC, `${SRC}-bang`]) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', hidden ? 'none' : 'visible'); };
   function refresh() {
     const { open: o, ignored } = split();
     shell.setFindings(o.length, o.filter((f) => f.severity === 'hard').length, ignored.length, openList);
     if (isMapReady()) { ensureLayers(map, o); applyHidden(); }
-    renderDialog();
+    render();
   }
   const recompute = () => { all = runChecks(store.get()); refresh(); };
 
@@ -93,13 +116,17 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
   });
 
   map.on('click', SRC, (e) => {
-    if (shell.activeTool() !== 'pan') return;
+    if (shell.activeTool() !== 'pan' && !panelOn) return;
     const k = e.features?.[0]?.properties?.key as string | undefined;
-    if (k) { view = { kind: 'card', key: k }; renderDialog(); open(); }
+    if (!k) return;
+    sel = k; ignoring = null;
+    if (!panelOn && !dlg.open) dlg.showModal();
+    render(); reveal();
   });
-  map.on('mouseenter', SRC, () => { if (shell.activeTool() === 'pan') map.getCanvas().style.cursor = 'pointer'; });
+  map.on('mouseenter', SRC, () => { if ((shell.activeTool() === 'pan' || panelOn)) map.getCanvas().style.cursor = 'pointer'; });
   map.on('mouseleave', SRC, () => (map.getCanvas().style.cursor = ''));
   last = deps(store.get());
   recompute();
-  return { refresh: recompute, setMarkersHidden: (h) => { hidden = h; applyHidden(); } };
+  return { refresh: recompute, setMarkersHidden: (h) => { hidden = h; applyHidden(); },
+    setPanelActive: (on) => { panelOn = on; if (on) render(); else shell.panelEl.replaceChildren(); } };
 }

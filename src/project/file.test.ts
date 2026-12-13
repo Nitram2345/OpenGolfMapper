@@ -54,3 +54,8 @@ test('ruleOverrides negativ und Koordinaten außerhalb des Bereichs verworfen', 
   const bad = { ...newProject(), holes: [{ ...h, tee: [200, 0] }, { ...h, id: crypto.randomUUID(), green: [0, 91] }] };
   expect(parseProjectFile(JSON.stringify(bad)).holes).toEqual([]);
 });
+test('ignoreReasons: ungültige verworfen, lange gekürzt', () => {
+  const p = { ...newProject(), ignoreReasons: { a: 'x'.repeat(300), b: 5, c: 'ok' } };
+  expect(parseProjectFile(JSON.stringify(p)).ignoreReasons).toEqual({ a: 'x'.repeat(200), c: 'ok' });
+  expect(parseProjectFile(JSON.stringify({ ...newProject(), ignoreReasons: [1] })).ignoreReasons).toBeUndefined();
+});

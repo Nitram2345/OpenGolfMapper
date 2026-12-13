@@ -30,6 +30,7 @@ const selectTool = (id: ToolId) => {
   editTool?.exit();
   holeTool?.exit();
   measureTool?.exit();
+  findings?.setPanelActive(id === 'findings');
   if (id === 'site') siteTool?.enter();
   if (id === 'existing') editTool?.enter();
   if (id === 'hole') holeTool?.enter();

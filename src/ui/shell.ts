@@ -1,6 +1,6 @@
 import { t } from '../i18n/de';
 
-export type ToolId = 'pan' | 'site' | 'existing' | 'hole' | 'measure';
+export type ToolId = 'pan' | 'site' | 'existing' | 'hole' | 'measure' | 'findings';
 
 export interface Shell {
   mapEl: HTMLElement;
@@ -24,12 +24,13 @@ export interface Shell {
   setFindings(open: number, hard: number, ignored: number, onOpen: () => void): void;
 }
 
-const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting' | 'toolHole' | 'toolMeasure'][] = [
+const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting' | 'toolHole' | 'toolMeasure' | 'toolFindings'][] = [
   ['pan', '✋', 'toolPan'],
   ['site', '⬚', 'toolSite'],
   ['existing', '🏠', 'toolExisting'],
   ['hole', '⛳', 'toolHole'],
   ['measure', '📏', 'toolMeasure'],
+  ['findings', '⚠', 'toolFindings'],
 ];
 
 export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Shell {
@@ -75,6 +76,7 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
   mBtn('import').onclick = () => fileI.click();
   let active: ToolId = 'pan';
   const badge = q<HTMLButtonElement>('#findings-badge');
+  const fBtn = q<HTMLButtonElement>('[data-tool=findings]');
   let toastTimer: ReturnType<typeof setTimeout>;
   return {
     mapEl: q('#map'),
@@ -93,6 +95,8 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
       badge.classList.toggle('hard', hard > 0);
       badge.setAttribute('aria-label', `${t('findingsBadge')}: ${open}`);
       badge.onclick = onOpen;
+      fBtn.firstElementChild!.textContent = `⚠ ${open}`;
+      fBtn.classList.toggle('hard', hard > 0);
     },
     setActiveTool: (id) => (active = id, toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === id))),
     setUndoState(u, r) {

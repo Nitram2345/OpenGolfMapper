@@ -133,7 +133,9 @@ export function checkHoles(p: Project): Finding[] {
   // B3
   for (const { h, len } of hs) {
     const lo = ruleValue(p, 'B3', `p${h.par}Min`), hi = ruleValue(p, 'B3', `p${h.par}Max`);
-    if (len < lo || len > hi) add('B3', [h.id], [h], toM(h.tee), { ist: Math.round(len), soll: `${lo}–${hi}` });
+    const mx = ruleValue(p, 'B3MAX', `p${h.par}MaxM`);
+    if (len > mx) add('B3MAX', [h.id], [h], toM(h.tee), { par: h.par, ist: Math.round(len), soll: mx, usual: `${lo}–${hi}` });
+    else if (len < lo || len > hi) add('B3', [h.id], [h], toM(h.tee), { ist: Math.round(len), soll: `${lo}–${hi}` });
   }
 
   // per hole × object

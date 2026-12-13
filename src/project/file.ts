@@ -37,6 +37,9 @@ export function validateProject(o: any): Project {
   const out = { ...o, site: o.site.filter(siteOk), existing: o.existing.filter(existingOk) } as Project;
   if (Array.isArray(o.holes)) out.holes = cleanHoles(o.holes); else delete out.holes;
   if (Array.isArray(o.ignored)) out.ignored = o.ignored.filter((x: unknown) => typeof x === 'string'); else delete out.ignored;
+  if (o.ignoreReasons && typeof o.ignoreReasons === 'object' && !Array.isArray(o.ignoreReasons)) {
+    out.ignoreReasons = Object.fromEntries(Object.entries(o.ignoreReasons).filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, (v as string).slice(0, 200)]));
+  } else delete out.ignoreReasons;
   if (o.ruleOverrides && typeof o.ruleOverrides === 'object' && !Array.isArray(o.ruleOverrides)) {
     out.ruleOverrides = Object.fromEntries(Object.entries(o.ruleOverrides).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0)) as Record<string, number>;
   } else delete out.ruleOverrides;

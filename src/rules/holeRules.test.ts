@@ -131,3 +131,12 @@ test('Prefilter deckt Grünradius und Override ab: C17 bei 120 m Grenze, Wald 11
   expect(checkHoles(p).some((x) => x.ruleId === 'C17')).toBe(false);
   expect(checkHoles({ ...p, ruleOverrides: { 'C17.minM': 120 } }).some((x) => x.ruleId === 'C17')).toBe(true);
 });
+test('B3MAX: harte Höchstlänge, ersetzt gelbes B3 oberhalb', () => {
+  const ids = (par: 3 | 4 | 5, m: number) => checkHoles(projWithHoles([withLength(holeAt(T, 0, par), m)])).filter((x) => x.ruleId.startsWith('B3')).map((x) => `${x.ruleId}:${x.severity}`);
+  expect(ids(3, 240)).toEqual(['B3MAX:hard']);
+  expect(ids(3, 232)).toEqual(['B3:warn']);
+  expect(ids(4, 436)).toEqual(['B3MAX:hard']);
+  expect(ids(5, 575).includes('B3MAX:hard')).toBe(false);
+  const f = checkHoles(projWithHoles([withLength(holeAt(T, 0, 4), 450)])).find((x) => x.ruleId === 'B3MAX')!;
+  expect(f.vars).toMatchObject({ ist: 450, soll: 435, usual: '280–430' });
+});

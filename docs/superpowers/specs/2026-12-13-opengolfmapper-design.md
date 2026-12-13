@@ -97,6 +97,7 @@ Werkzeuge: Karte bewegen · Gelände · Loch · Clubhaus · Range · Bestand · 
 - **Widersprüche zwischen Regeln** (B5 100 m vs. B7 80 m; B8 vs. C9): strengerer Wert = gelber Hinweis, lockererer Wert = Grenze für Rot. *(Designer-Entscheidung)*
 - Live-Prüfung bei jeder Änderung. **Gelbes „!“** an der Problemstelle; **rot** nur für harte Konflikte (z. B. kreuzende Bahnen C6, Weg queren B14).
 - Tipp auf „!“: Regel, Ist-Wert, Soll-Wert, Begründung. Aktion **„Ignorieren“** – die Bahn bleibt, der Hinweis wandert in die Liste „bewusst ignoriert“.
+- **Höchstlängen (B3MAX): 235 / 435 / 575 m für Par 3/4/5 sind hart und nicht ignorierbar** *(Nutzerentscheidung 2026-12-13)*. Jedes Ignorieren verlangt einen Grund (Auswahl + Text), der in der Liste „bewusst ignoriert“ steht.
 - **Hinweisliste** gesamt (offen / ignoriert), Ignorieren rückgängig machbar.
 - Regeln, die nur für die alte Suche galten („nur Suche“), werden als normale Hinweise geprüft; Vereinfachungen der Suche (feste Landezone) entfallen, wo die Geometrie es erlaubt.
 
