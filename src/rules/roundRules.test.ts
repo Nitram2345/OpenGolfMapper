@@ -69,3 +69,27 @@ test('B1/B2: nur bei Ziel 18 mit 18 Löchern; par3-Profil überspringt', () => {
   expect(find(low, 'B2')).toHaveLength(1); // par 70
   expect(runChecks(p).some((x) => x.ruleId === 'B1')).toBe(true);
 });
+test('holeIds sind echte Loch-IDs: Schleife → ihre Löcher, Runde → []', () => {
+  const hs = course([...nine, ...nine]);
+  const ids = new Set(hs.map((h) => h.id));
+  const p = { ...projWithHoles(hs), target: { holes: 18 as const, profile: 'standard' as const } };
+  const f = checkRound(p);
+  expect(f.find((x) => x.ruleId === 'B10')).toMatchObject({ key: 'B10:course', holeIds: [] });
+  for (const x of f) for (const i of x.holeIds) expect(ids.has(i)).toBe(true);
+  const l = find(projWithHoles(course([4, 4, 3, 4, 4, 3, 4, 4, 3])), 'LOOP')[0];
+  expect(l.holeIds).toHaveLength(9);
+});
+test('Reihenfolge im Array egal; Schleife 2 → LOOP:loop2', () => {
+  const hs = course([...nine, 4, 4, 3, 4, 4, 3, 4, 4, 3]);
+  const p = projWithHoles(hs);
+  const a = checkRound(p), b = checkRound({ ...p, holes: [...p.holes!].reverse() });
+  expect(b).toEqual(a);
+  expect(a.map((x) => x.key)).toContain('LOOP:loop2');
+});
+test('Nummernlücke 1→3: kein B8 über die Lücke, kein C11-Lauf', () => {
+  const a = holeAt(T, 0, 4), c = holeAt(destination(a.green, 90, 500), 0, 4);
+  const p = { ...projWithHoles([a, c]), holes: [{ ...a, number: 1 }, { ...c, number: 3 }] };
+  expect(find(p, 'B8')).toHaveLength(0);
+  const q = projWithHoles(Array.from({ length: 5 }, (_, i) => holeAt(destination(T, 90, i * 40), 0, 4)));
+  expect(find({ ...q, holes: q.holes!.map((h, i) => ({ ...h, number: i < 2 ? i + 1 : i + 2 })) }, 'C11')).toHaveLength(0);
+});

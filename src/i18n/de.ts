@@ -130,6 +130,8 @@ export const de = {
   ruleB1Msg: 'Gesamtlänge {ist} m, üblich {soll} m',
   ruleB2Title: 'Gesamt-Par', ruleB2Reason: 'Eine 18-Loch-Runde hat üblicherweise Par 71–72.',
   ruleB2Msg: 'Gesamt-Par {ist}, üblich {soll}',
+  findingsBadge: 'Hinweise anzeigen', findingsTitle: 'Hinweise', findingsOpen: 'Offen', findingsIgnored: 'Bewusst ignoriert',
+  findingsNone: 'Keine Hinweise.', findingsIgnore: 'Ignorieren', findingsRecheck: 'Wieder prüfen', findingsHard: 'Harter Konflikt',
 };
 
 export function t(key: keyof typeof de, vars?: Record<string, string | number>): string {

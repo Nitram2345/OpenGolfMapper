@@ -12,9 +12,10 @@ export function checkRound(p: Project): Finding[] {
   if (!hs.length) return [];
   const par3 = p.target?.profile === 'par3', v = (r: string, k: string) => ruleValue(p, r, k);
   const out: Finding[] = [];
-  const add = (ruleId: string, ids: string[], at: LngLat, vars: Record<string, string | number>, hard = false, msg = `rule${ruleId}Msg`) =>
-    out.push({ key: findingKey(ruleId, ids), ruleId, severity: hard ? 'hard' : RULES.find((r) => r.id === ruleId)!.severity, at,
-      holeIds: ids, messageKey: msg, vars });
+  // keyIds build the stable key (may be pseudo ids like loop1/course); holeIds are real hole ids only
+  const add = (ruleId: string, keyIds: string[], at: LngLat, vars: Record<string, string | number>, hard = false, msg = `rule${ruleId}Msg`, holeIds: string[] = keyIds) =>
+    out.push({ key: findingKey(ruleId, keyIds), ruleId, severity: hard ? 'hard' : RULES.find((r) => r.id === ruleId)!.severity, at,
+      holeIds, messageKey: msg, vars });
   const ids = (l: Hole[]) => l.map((h) => h.id);
 
   // B8/C9: green n -> tee n+1
@@ -33,7 +34,7 @@ export function checkRound(p: Project): Finding[] {
   const dir = hs.map((h) => bearingDeg(h.tee, h.green)), max = v('C11', 'maxRun'), ang = v('C11', 'angleDeg');
   for (let i = 0; i < hs.length;) {
     let j = i + 1;
-    while (j < hs.length && dAng(dir[j], dir[i]) <= ang) j++;
+    while (j < hs.length && hs[j].number === hs[j - 1].number + 1 && dAng(dir[j], dir[i]) <= ang) j++;
     if (j - i > max) {
       add('C11', ids(hs.slice(i, j)), hs[i].tee, { n: hs[i].number, m: hs[j - 1].number, ist: j - i, soll: max }, false, 'ruleC11DirMsg');
       i = j;
@@ -47,21 +48,21 @@ export function checkRound(p: Project): Finding[] {
     const id = `loop${k + 1}`, at = l[0].tee, n = l[0].number;
     const len = Math.round(l.reduce((s, h) => s + lengthM(h), 0)), par = l.reduce((s, h) => s + h.par, 0);
     const lo = v('LOOP', 'minM'), hi = v('LOOP', 'maxM'), pl = v('LOOP', 'parMin'), ph = v('LOOP', 'parMax');
-    if (len < lo || len > hi || par < pl || par > ph) add('LOOP', [id], at, { n, ist: len, par, soll: `${lo}–${hi} m, Par ${pl}–${ph}` });
+    if (len < lo || len > hi || par < pl || par > ph) add('LOOP', [id], at, { n, ist: len, par, soll: `${lo}–${hi} m, Par ${pl}–${ph}` }, false, undefined, ids(l));
     const c = ([3, 4, 5] as const).map((q) => l.filter((h) => h.par === q).length);
     if (([3, 4, 5] as const).some((q, i) => c[i] < v('C10', `p${q}Min`) || c[i] > v('C10', `p${q}Max`)))
-      add('C10', [id], at, { n, ist: `${c[0]}×Par 3, ${c[1]}×Par 4, ${c[2]}×Par 5`, soll: '2–3 / 4–5 / 1–3' });
+      add('C10', [id], at, { n, ist: `${c[0]}×Par 3, ${c[1]}×Par 4, ${c[2]}×Par 5`, soll: '2–3 / 4–5 / 1–3' }, false, undefined, ids(l));
   }
 
   const tg = p.target;
   if (tg && hs.length === tg.holes) {
     const need = Math.ceil((v('B10', 'per18') * tg.holes) / 18), got = hs.filter((h) => h.signature === true && h.name?.trim()).length;
-    if (got < need) add('B10', ['course'], hs[0].tee, { ist: got, soll: need });
+    if (got < need) add('B10', ['course'], hs[0].tee, { ist: got, soll: need }, false, undefined, []);
     if (tg.holes === 18 && !par3) {
       const len = Math.round(hs.reduce((s, h) => s + lengthM(h), 0)), par = hs.reduce((s, h) => s + h.par, 0);
       const lo = v('B1', 'minM'), hi = v('B1', 'maxM'), pl = v('B2', 'minPar'), ph = v('B2', 'maxPar');
-      if (len < lo || len > hi) add('B1', ['course'], hs[0].tee, { ist: len, soll: `${lo}–${hi}` });
-      if (par < pl || par > ph) add('B2', ['course'], hs[0].tee, { ist: par, soll: `${pl}–${ph}` });
+      if (len < lo || len > hi) add('B1', ['course'], hs[0].tee, { ist: len, soll: `${lo}–${hi}` }, false, undefined, []);
+      if (par < pl || par > ph) add('B2', ['course'], hs[0].tee, { ist: par, soll: `${pl}–${ph}` }, false, undefined, []);
     }
   }
   return out;

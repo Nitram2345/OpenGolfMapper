@@ -9,3 +9,10 @@ export interface Finding { key: string; ruleId: string; severity: 'warn' | 'hard
 export const findingKey = (ruleId: string, ids: string[]): string => `${ruleId}:${[...ids].sort().join('+')}`;
 
 export const runChecks = (p: Project): Finding[] => [...checkHoles(p), ...checkRound(p)];
+
+const touch = (p: Project, ignored: string[]): Project => ({ ...p, ignored, updatedAt: new Date().toISOString() });
+export const ignoreFinding = (p: Project, key: string): Project =>
+  touch(p, (p.ignored ?? []).includes(key) ? p.ignored! : [...(p.ignored ?? []), key]);
+export const unignoreFinding = (p: Project, key: string): Project => touch(p, (p.ignored ?? []).filter((k) => k !== key));
+export const splitFindings = (fs: Finding[], ignored: string[]): { open: Finding[]; ignored: Finding[] } => ({
+  open: fs.filter((f) => !ignored.includes(f.key)), ignored: fs.filter((f) => ignored.includes(f.key)) });

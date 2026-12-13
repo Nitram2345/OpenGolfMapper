@@ -18,6 +18,9 @@ export interface Shell {
   onExport(cb: () => void): void;
   onImport(cb: (file: File) => void): void;
   toast(msg: string): void;
+  root: HTMLElement;
+  activeTool(): ToolId;
+  setFindings(open: number, hard: number, ignored: number, onOpen: () => void): void;
 }
 
 const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting' | 'toolHole'][] = [
@@ -30,6 +33,7 @@ const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting' | 'toolHol
 export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Shell {
   root.innerHTML = `
     <div id="status" class="status"></div>
+    <button id="findings-badge" class="badge" hidden></button>
     <div id="warning" class="warning" role="alert" hidden></div>
     <div id="map"></div>
     <nav class="toolbar">
@@ -66,6 +70,8 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
   q('[data-act=menu]').onclick = () => menu.showModal();
   mBtn('close').onclick = () => menu.close();
   mBtn('import').onclick = () => fileI.click();
+  let active: ToolId = 'pan';
+  const badge = q<HTMLButtonElement>('#findings-badge');
   let toastTimer: ReturnType<typeof setTimeout>;
   return {
     mapEl: q('#map'),
@@ -76,7 +82,16 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
       w.textContent = text ?? '';
       w.hidden = !text;
     },
-    setActiveTool: (id) => toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === id)),
+    root,
+    activeTool: () => active,
+    setFindings(open, hard, ignored, onOpen) {
+      badge.hidden = open + ignored === 0;
+      badge.textContent = `⚠ ${open}`;
+      badge.classList.toggle('hard', hard > 0);
+      badge.setAttribute('aria-label', `${t('findingsBadge')}: ${open}`);
+      badge.onclick = onOpen;
+    },
+    setActiveTool: (id) => (active = id, toolBtns.forEach((b) => b.classList.toggle('active', b.dataset.tool === id))),
     setUndoState(u, r) {
       undoB.disabled = !u;
       redoB.disabled = !r;

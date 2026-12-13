@@ -14,6 +14,7 @@ import { createSitePanel } from './ui/sitePanel';
 import { createHoleTool } from './holes/holeTool';
 import type { ToolId } from './ui/shell';
 import { createSiteTool } from './site/siteTool';
+import { createFindingsUi } from './rules/findingsUi';
 import { parseProjectFile, ProjectFileError, serializeProject } from './project/file';
 
 document.title = t('appTitle');
@@ -33,11 +34,13 @@ const shell = createShell(document.getElementById('app')!, selectTool);
 shell.setActiveTool('pan');
 const map = createMap(shell.mapEl);
 let mapLoaded = false;
+let findings: ReturnType<typeof createFindingsUi> | undefined;
 const render = () => mapLoaded && renderProject(map, store.get());
 map.on('load', () => {
   applyImagery(map, loadSettings());
   mapLoaded = true;
   render();
+  findings?.refresh();
 });
 const lastErr = new Map<string, number>();
 map.on('error', (e) => {
@@ -58,6 +61,7 @@ const draw = createDrawController(map);
 siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell));
 editTool = createEditTool(store, shell, draw, map);
 holeTool = createHoleTool(store, shell, map, () => selectTool('pan'));
+findings = createFindingsUi(map, store, shell, () => mapLoaded);
 store.subscribe(render);
 store.subscribe((p) => {
   shell.setUndoState(store.canUndo(), store.canRedo());
