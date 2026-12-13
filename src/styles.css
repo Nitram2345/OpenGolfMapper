@@ -1,1 +1,39 @@
-html, body, #map { margin: 0; height: 100%; width: 100%; }
+html, body { margin: 0; height: 100%; width: 100%; font-family: system-ui, sans-serif; }
+#app { position: relative; height: 100%; width: 100%; overflow: hidden; }
+#map { position: absolute; inset: 0; }
+button { min-width: 44px; min-height: 44px; font: inherit; cursor: pointer; }
+button.active { background: #2e7d32; color: #fff; }
+.toolbar, .panel, .status { background: #fff; z-index: 2; }
+.toolbar button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; }
+.toolbar button.active { background: #2e7d32; }
+.toolbar button:disabled { opacity: .4; }
+.sep { flex: 1; }
+.panel-toggle { display: none; }
+.status { position: absolute; padding: 6px 12px; font-size: 14px; }
+dialog.settings label { display: block; margin: 12px 0; }
+dialog.settings select, dialog.settings input { display: block; width: 100%; min-height: 44px; box-sizing: border-box; }
+
+/* Layout B (< 1024 px): Karte vollflächig, Pille unten, Panel als Karte */
+.toolbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 28px; box-shadow: 0 2px 10px #0004; max-width: calc(100% - 16px); }
+.toolbar .sep { display: none; }
+.toolbar button b { display: none; }
+.toolbar button { border-radius: 24px; justify-content: center; }
+.panel { position: absolute; left: 0; right: 0; bottom: 76px; max-height: 50%; overflow: auto; border-radius: 16px 16px 0 0; box-shadow: 0 -2px 10px #0003; }
+.panel.collapsed .panel-body { display: none; }
+.panel-toggle { display: block; width: 100%; border: 0; background: transparent; }
+.panel.collapsed .panel-toggle { transform: rotate(180deg); }
+.panel-body { padding: 8px 12px; }
+.status { top: 8px; left: 8px; border-radius: 16px; box-shadow: 0 1px 6px #0003; }
+
+/* Layout A (≥ 1024 px): Leiste links, Panel rechts 300 px, Status über der Karte */
+@media (min-width: 1024px) {
+  #map { left: 72px; right: 300px; top: 32px; }
+  .toolbar { position: absolute; transform: none; left: 0; top: 0; bottom: 0; width: 72px; flex-direction: column; border-radius: 0; box-shadow: 1px 0 4px #0002; max-width: none; padding: 4px 0; }
+  .toolbar .sep { display: block; }
+  .toolbar button { flex-direction: column; gap: 0; font-size: 11px; }
+  .toolbar button b { display: block; font-weight: normal; }
+  .panel { left: auto; top: 0; right: 0; bottom: 0; width: 300px; max-height: none; border-radius: 0; box-shadow: -1px 0 4px #0002; }
+  .panel-toggle { display: none; }
+  .panel.collapsed .panel-body { display: block; }
+  .status { left: 72px; right: 300px; top: 0; height: 32px; box-sizing: border-box; border-radius: 0; box-shadow: none; }
+}

@@ -1,0 +1,54 @@
+import type * as maplibregl from 'maplibre-gl';
+import type { Settings } from '../ui/settings';
+
+export const IMAGERY_PRESETS = [
+  {
+    id: 'bb-dop',
+    name: 'Brandenburg DOP (LGB)',
+    // CORS verified: access-control-allow-origin: *
+    url: 'https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms',
+    layers: 'bebb_dop20c',
+    attribution: '© GeoBasis-DE/LGB, dl-de/by-2-0',
+  },
+];
+
+export interface ImagerySource {
+  tiles: string[];
+  tileSize: number;
+  attribution: string;
+}
+
+export function imagerySource(s: Settings): ImagerySource | null {
+  if (s.imagery === 'esri') {
+    if (!s.esriKey) return null;
+    return {
+      tiles: [
+        `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${encodeURIComponent(s.esriKey)}`,
+      ],
+      tileSize: 256,
+      attribution: 'Powered by Esri',
+    };
+  }
+  if (s.imagery.startsWith('wms:')) {
+    const p = IMAGERY_PRESETS.find((x) => x.id === s.imagery.slice(4));
+    if (!p) return null;
+    return {
+      tiles: [
+        `${p.url}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=${p.layers}&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg`,
+      ],
+      tileSize: 256,
+      attribution: p.attribution,
+    };
+  }
+  return null;
+}
+
+export function applyImagery(map: maplibregl.Map, s: Settings): void {
+  if (map.getLayer('imagery')) map.removeLayer('imagery');
+  if (map.getSource('imagery')) map.removeSource('imagery');
+  const src = imagerySource(s);
+  if (!src) return;
+  map.addSource('imagery', { type: 'raster', ...src });
+  // ponytail: sits below hillshade; once project layers exist, use the first of them as beforeId
+  map.addLayer({ id: 'imagery', type: 'raster', source: 'imagery' }, map.getLayer('hillshade') ? 'hillshade' : undefined);
+}

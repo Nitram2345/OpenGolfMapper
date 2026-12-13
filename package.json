@@ -1,9 +1,6 @@
 {
   "name": "opengolfmapper",
   "version": "0.1.0",
-  "directories": {
-    "doc": "docs"
-  },
   "scripts": {
     "test": "vitest run",
     "dev": "vite",
@@ -29,5 +26,5 @@
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   },
-  "private": "true"
+  "private": true
 }
