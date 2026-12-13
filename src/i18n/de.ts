@@ -8,6 +8,8 @@ export const de = {
   toolPan: 'Karte',
   toolSite: 'Gelände',
   toolExisting: 'Bestand',
+  toolHole: 'Loch',
+  holeHint: 'Auf die Karte tippen und in Spielrichtung ziehen.',
   undo: 'Zurück',
   redo: 'Wiederholen',
   settings: 'Einstellungen',

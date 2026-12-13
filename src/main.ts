@@ -11,19 +11,25 @@ import { renderProject } from './map/projectLayers';
 import { createDrawController } from './site/drawSite';
 import { createEditTool } from './existing/editTool';
 import { createSitePanel } from './ui/sitePanel';
+import { createHoleTool } from './holes/holeTool';
+import type { ToolId } from './ui/shell';
 import { createSiteTool } from './site/siteTool';
 import { parseProjectFile, ProjectFileError, serializeProject } from './project/file';
 
 document.title = t('appTitle');
 let siteTool: ReturnType<typeof createSiteTool>;
 let editTool: ReturnType<typeof createEditTool>;
-const shell = createShell(document.getElementById('app')!, (id) => {
+let holeTool: ReturnType<typeof createHoleTool>;
+const selectTool = (id: ToolId) => {
   shell.setActiveTool(id);
   siteTool?.exit();
   editTool?.exit();
+  holeTool?.exit();
   if (id === 'site') siteTool?.enter();
   if (id === 'existing') editTool?.enter();
-});
+  if (id === 'hole') holeTool?.enter();
+};
+const shell = createShell(document.getElementById('app')!, selectTool);
 shell.setActiveTool('pan');
 const map = createMap(shell.mapEl);
 let mapLoaded = false;
@@ -50,6 +56,7 @@ shell.onRedo(() => store.redo());
 const draw = createDrawController(map);
 siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell));
 editTool = createEditTool(store, shell, draw, map);
+holeTool = createHoleTool(store, shell, map, () => selectTool('pan'));
 store.subscribe(render);
 store.subscribe((p) => {
   shell.setUndoState(store.canUndo(), store.canRedo());

@@ -39,8 +39,7 @@ export function renderProject(map: maplibregl.Map, p: Project): void {
     if (s) s.setData(d);
     else map.addSource(id, { type: 'geojson', data: d });
   }
-  // ponytail: selection lives in Task 3's hole tool; it re-calls renderHoles with its selectedId
-  const holes = () => renderHoles(map, p.holes ?? [], { selectedId: null });
+  const holes = () => renderHoles(map, p.holes ?? []);
   if (map.getLayer('ogm-site-mask')) return holes();
   const solid: maplibregl.ExpressionSpecification = ['!', DASHED];
   map.addLayer({ id: 'ogm-site-mask', type: 'fill', source: 'ogm-site-mask', paint: { 'fill-color': '#000', 'fill-opacity': 0.25 } });

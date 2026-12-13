@@ -11,7 +11,14 @@ function setOrAdd(map: maplibregl.Map, id: string, data: FC): void {
   if (s) s.setData(data); else map.addSource(id, { type: 'geojson', data });
 }
 
-export function renderHoles(map: maplibregl.Map, holes: Hole[], opts: { selectedId: string | null; previewId?: string | null }): void {
+// Module-level view state so renderProject (every store change) keeps the hole tool's selection.
+let view: { selectedId: string | null; previewId: string | null } = { selectedId: null, previewId: null };
+export const setHoleView = (v: { selectedId: string | null; previewId?: string | null }): void => {
+  view = { selectedId: v.selectedId, previewId: v.previewId ?? null };
+};
+
+export function renderHoles(map: maplibregl.Map, holes: Hole[]): void {
+  const opts = view;
   const sel = holes.find((h) => h.id === opts.selectedId);
   const data: Record<string, FC> = {
     'ogm-holes-fairway': fc(holes.map((h) => feat(fairwayPolygon(h), { id: h.id, preview: h.id === opts.previewId }))),

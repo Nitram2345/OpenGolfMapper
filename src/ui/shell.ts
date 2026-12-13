@@ -1,6 +1,6 @@
 import { t } from '../i18n/de';
 
-export type ToolId = 'pan' | 'site' | 'existing';
+export type ToolId = 'pan' | 'site' | 'existing' | 'hole';
 
 export interface Shell {
   mapEl: HTMLElement;
@@ -20,10 +20,11 @@ export interface Shell {
   toast(msg: string): void;
 }
 
-const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting'][] = [
+const TOOLS: [ToolId, string, 'toolPan' | 'toolSite' | 'toolExisting' | 'toolHole'][] = [
   ['pan', '✋', 'toolPan'],
   ['site', '⬚', 'toolSite'],
   ['existing', '🏠', 'toolExisting'],
+  ['hole', '⛳', 'toolHole'],
 ];
 
 export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Shell {
