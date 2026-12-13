@@ -1,0 +1,33 @@
+{
+  "name": "opengolfmapper",
+  "version": "0.1.0",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nitram2345/OpenGolfMapper.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Nitram2345/OpenGolfMapper/issues"
+  },
+  "homepage": "https://github.com/Nitram2345/OpenGolfMapper#readme",
+  "dependencies": {
+    "maplibre-gl": "^6.22.0"
+  },
+  "devDependencies": {
+    "@vite-pwa/assets-generator": "^2.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "private": "true"
+}

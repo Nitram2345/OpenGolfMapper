@@ -1,0 +1,23 @@
+import { defineConfig } from 'vitest/config';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  base: '/OpenGolfMapper/',
+  plugins: [
+    VitePWA({
+      registerType: 'autoUpdate',
+      pwaAssets: { config: true },
+      manifest: {
+        name: 'OpenGolfMapper',
+        short_name: 'GolfMapper',
+        lang: 'de',
+        start_url: '/OpenGolfMapper/',
+        scope: '/OpenGolfMapper/',
+        display: 'standalone',
+        theme_color: '#2e7d32',
+        background_color: '#ffffff',
+      },
+    }),
+  ],
+  test: { environment: 'node' },
+});
