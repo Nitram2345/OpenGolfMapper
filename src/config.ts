@@ -92,3 +92,9 @@ export const OSM = { maxLoadHa: 2000, bboxMarginM: 100 };
 
 /** Verzögerung bis Prüfungen/Site-Check neu laufen (ms) */
 export const DEBOUNCE_MS = 300;
+
+/** Scorekarte / scorecard */
+export const SCORECARD = {
+  doglegWeight: 0.15, // Schwierigkeit: Gewicht der Summe der Knickwinkel (je 90°)
+  teeOffLineM: 3, // Abschlag weiter als so weit von der Spiellinie → gestrichelte Linie zum Ziel
+};

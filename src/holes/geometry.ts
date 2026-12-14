@@ -44,7 +44,9 @@ function slice(h: Hole, from: number, to: number): LngLat[] {
   return out;
 }
 
-export const teePoints = (h: Hole): LngLat[] => TEE_OFFSETS_M[h.par].map((m) => pointAtM(h, m));
+/** [white, yellow, red]; yellow/red = custom position or default offset along the play line. */
+export const teePoints = (h: Hole): LngLat[] => [h.tee,
+  h.tees?.yellow ?? pointAtM(h, TEE_OFFSETS_M[h.par][1]), h.tees?.red ?? pointAtM(h, TEE_OFFSETS_M[h.par][2])];
 
 export function greenPolygon(h: Hole): GeoJSON.Polygon {
   const p = pts(h);

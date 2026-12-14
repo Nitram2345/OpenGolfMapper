@@ -37,10 +37,16 @@ const holeOk = (h: any) =>
   && (h.signature === undefined || typeof h.signature === 'boolean')
   && (h.name === undefined || (typeof h.name === 'string' && h.name.length <= 60));
 
+function cleanTees(h: any) {
+  const { tees, ...rest } = h;
+  const ok = Object.fromEntries(['yellow', 'red'].filter((k) => pointOk(tees?.[k])).map((k) => [k, tees[k]]));
+  return Object.keys(ok).length ? { ...rest, tees: ok } : rest;
+}
+
 function cleanHoles(raw: any[]): Project['holes'] {
   const seen = new Set<string>();
   const ok = raw.filter((h) => holeOk(h) && !seen.has(h.id) && seen.add(h.id));
-  return ok.sort((a, b) => a.number - b.number).map((h, i) => ({ ...h, number: i + 1 }));
+  return ok.sort((a, b) => a.number - b.number).map((h, i) => ({ ...cleanTees(h), number: i + 1 }));
 }
 
 export function validateProject(o: any): Project {

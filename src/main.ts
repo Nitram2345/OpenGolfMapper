@@ -17,6 +17,7 @@ import type { ToolId } from './ui/shell';
 import { createSiteTool } from './site/siteTool';
 import { createFindingsUi } from './rules/findingsUi';
 import { createScoreUi } from './score/scoreUi';
+import { createScorecardUi } from './holes/scorecardUi';
 import { createRulesDialog } from './rules/rulesSettings';
 import { parseProjectFile, ProjectFileError, serializeProject } from './project/file';
 
@@ -27,17 +28,20 @@ let facTool: ReturnType<typeof createEditTool>;
 let holeTool: ReturnType<typeof createHoleTool>;
 let measureTool: ReturnType<typeof createMeasureTool>;
 let score: ReturnType<typeof createScoreUi>;
+let scorecard: ReturnType<typeof createScorecardUi>;
 const wideMq = matchMedia('(min-width: 1024px)');
 const selectTool = (id: ToolId): void => {
   if (id === 'score' && !wideMq.matches) { score.openDialog(); return; } // Layout B: dialog only, active tool stays
+  if (id === 'scorecard' && !wideMq.matches) { scorecard.openDialog(); return; }
   shell.setActiveTool(id);
   siteTool?.exit();
   editTool?.exit();
   facTool?.exit();
   holeTool?.exit();
   measureTool?.exit();
-  score?.setPanelActive(false); findings?.setPanelActive(false); setSettingsPanel(false); // both share panelEl: clear first, then activate the chosen one
+  score?.setPanelActive(false); scorecard?.setPanelActive(false); findings?.setPanelActive(false); setSettingsPanel(false); // both share panelEl: clear first, then activate the chosen one
   score?.setPanelActive(id === 'score');
+  scorecard?.setPanelActive(id === 'scorecard');
   findings?.setPanelActive(id === 'findings');
   setSettingsPanel(id === 'pan' && wideMq.matches);
   if (id === 'site') siteTool?.enter();
@@ -109,6 +113,7 @@ holeTool = createHoleTool(store, shell, map, () => selectTool('pan'));
 measureTool = createMeasureTool(map, shell, () => selectTool('pan'));
 findings = createFindingsUi(map, store, shell, () => mapLoaded, () => selectTool('findings'), () => selectTool('pan'));
 score = createScoreUi(store, shell);
+scorecard = createScorecardUi(store, shell);
 shell.onRules(createRulesDialog(store, shell));
 store.subscribe(render);
 store.subscribe((p) => {
@@ -143,4 +148,5 @@ loadLastProject().then(
   },
   () => shell.setWarning(t('autosaveUnavailable')),
 );
-wideMq.addEventListener('change', () => { if (!wideMq.matches && shell.activeTool() === 'score') selectTool('pan'); setSettingsPanel(wideMq.matches && shell.activeTool() === 'pan'); });
+wideMq.addEventListener('change', () => { if (!wideMq.matches && (shell.activeTool() === 'score' || shell.activeTool() === 'scorecard')) selectTool('pan'); setSettingsPanel(wideMq.matches && shell.activeTool() === 'pan'); });
+

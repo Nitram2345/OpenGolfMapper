@@ -12,11 +12,12 @@ import { newHole, type Hole } from './model';
 
 const HIT_PX = 20;
 const TAP_PX = 8;
-type Role = 'tee' | 'bend' | 'green';
+type Role = 'tee' | 'bend' | 'green' | 'yellow' | 'red';
 
 export function applyDrag(h: Hole, role: Role, index: number, to: LngLat): Hole {
   if (role === 'tee') return { ...h, tee: to };
   if (role === 'green') return { ...h, green: to };
+  if (role === 'yellow' || role === 'red') return { ...h, tees: { ...h.tees, [role]: to } };
   return { ...h, bends: h.bends.map((b, i) => (i === index ? to : b)) };
 }
 

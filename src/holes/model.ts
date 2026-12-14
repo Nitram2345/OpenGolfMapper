@@ -4,7 +4,7 @@ import type { Project } from '../project/model';
 
 export type Par = 3 | 4 | 5;
 export interface Hole { id: string; number: number; par: Par; tee: LngLat; bends: LngLat[]; green: LngLat;
-  name?: string; signature?: boolean }
+  name?: string; signature?: boolean; tees?: { yellow?: LngLat; red?: LngLat } }
 
 export const HOLE_DEFAULTS = HOLE;
 const MIN_LAST_SEGMENT_M = HOLE.minLastSegmentM; // keeps green off the last bend when bends already exceed the target length

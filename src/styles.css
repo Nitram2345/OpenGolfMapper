@@ -84,3 +84,13 @@ div.score .bar { height: 10px; background: #e0e0e0; border-radius: 5px; overflow
 div.score .bar div { height: 100%; background: #558b2f; }
 div.score ul { padding-left: 18px; }
 dialog.score button { min-height: 44px; min-width: 44px; }
+
+dialog.scorecard { max-width: min(520px, calc(100% - 32px)); }
+dialog.scorecard button { min-height: 44px; min-width: 44px; }
+div.scorecard .wrap { overflow-x: auto; }
+div.scorecard table { border-collapse: collapse; width: 100%; font-size: 14px; }
+div.scorecard th, div.scorecard td { padding: 4px 6px; text-align: right; white-space: nowrap; }
+div.scorecard th:first-child, div.scorecard td:first-child { text-align: left; }
+div.scorecard small { display: block; color: #666; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+div.scorecard tr.sub td, div.scorecard tr.total td { font-weight: bold; background: #f1f8e9; }
+div.scorecard tr.total td { border-top: 2px solid #558b2f; }

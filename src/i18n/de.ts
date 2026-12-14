@@ -8,6 +8,8 @@ export const de = {
   featClearing: 'Waldlichtung', featOverWater: 'Spiel über Wasser', featGreenWater: 'Wasser am Grün',
   featDoglegTrees: 'Dogleg um Bäume', featOverHedge: 'Spiel über Hecke', featSandBunker: 'Sandbunker',
   featCandidate: 'Kandidat für Signatur-Loch',
+  toolScorecard: 'Scorekarte', cardOut: 'Out', cardIn: 'In', cardTotal: 'Gesamt', cardHole: 'Loch', cardWhite: 'Weiß', cardYellow: 'Gelb', cardRed: 'Rot',
+  cardEmpty: 'Noch keine Löcher.', holeTees: 'Weiß {w} · Gelb {y} · Rot {r} m', holeTeesReset: 'Abschläge zurücksetzen',
   toolPan: 'Karte', toolFindings: 'Hinweise', toolScore: 'Bewertung',
   scoreTitle: 'Bewertung', scoreTotal: '{pts} von {max} Punkten', scoreNoHoles: 'Noch keine Löcher.',
   scorePart_signature: 'Signatur', scorePart_nature: 'Natur', scorePart_findings: 'Hinweise', scorePart_round: 'Runde',

@@ -5,6 +5,7 @@ import { bearingDeg } from '../geo/metric';
 import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import { lengthM } from './geometry';
+import { teeLengths } from './scorecard';
 import { addBend, deleteHole, moveHoleNumber, removeBend, setPar, type Hole, type Par } from './model';
 
 export const holeSummary = (holes: Hole[]) => ({
@@ -31,6 +32,8 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     if (!h) return;
     const title = document.createElement('h3');
     title.textContent = `${t('holeTitle', { n: h.number })} · ${Math.round(lengthM(h))} m`;
+    const tl = teeLengths(h), tees = document.createElement('p'), r = Math.round;
+    tees.textContent = t('holeTees', { w: r(tl.white), y: r(tl.yellow), r: r(tl.red) });
     const pars = document.createElement('div');
     ([3, 4, 5] as Par[]).forEach((par) => pars.append(btn(`Par ${par}`, () => edit(h.id, (x) => setPar(x, par)), h.par === par)));
     const name = document.createElement('input');
@@ -49,7 +52,8 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
       chips.append(c);
     }
     if (feats.length && !h.signature) { const hint = document.createElement('p'); hint.textContent = t('featCandidate'); chips.append(hint); }
-    el.append(title, chips, pars, name, sig,
+    el.append(title, tees, chips, pars, name, sig,
+      ...(h.tees ? [btn(t('holeTeesReset'), () => edit(h.id, ({ tees: _t, ...x }) => x))] : []),
       btn(t('holeBendAdd'), () => edit(h.id, addBend)),
       btn(t('holeBendRemove'), () => edit(h.id, (x) => (x.bends.length ? removeBend(x, x.bends.length - 1) : x))),
       btn(t('holeNumUp'), num(-1)), btn(t('holeNumDown'), num(1)),
