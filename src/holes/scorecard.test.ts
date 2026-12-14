@@ -88,7 +88,7 @@ describe('review follow-ups', () => {
   test('ties are broken by hole number; 9 holes ordered by difficulty', () => {
     const same = holes(9).map((h) => ({ ...h, tee: O, bends: [destination(O, 90, 220)], green: destination(O, 90, 360) })), si = strokeIndex(same);
     expect(same.map((h) => si[h.id])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    const hs = holes(9, (i) => (i === 5 ? 50 : 0)), s2 = strokeIndex(hs);
+    const hs = same.map((h, i) => (i === 4 ? { ...h, green: destination(h.bends[0], 90, 190) } : h)), s2 = strokeIndex(hs);
     expect(s2[hs[4].id]).toBe(1); expect(s2[hs[0].id]).toBe(2);
   });
   test('trailing chunk with 1 hole gets no subtotal', () => {
