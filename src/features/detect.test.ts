@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { destination, type LngLat } from '../geo/metric';
 import { lengthM, pointAtM } from '../holes/geometry';
 import { de } from '../i18n/de';
+import { computeScore } from '../score/score';
 import { DETECTORS, detectFeatures, type FeatureId } from './detect';
 import { T, buildingAt, feat, hedgeAcross, holeAt, lineAcross, projWith, treeAt } from '../test/holes';
 import type { Hole } from '../holes/model';
@@ -89,4 +90,7 @@ test('Performance: 36 Löcher × 2000 Objekte < 300 ms (alle Detektoren aktiv)',
   console.log(`detectFeatures perf: ${ms.toFixed(1)} ms`);
   expect(new Set(Object.values(r).flat()).size).toBeGreaterThanOrEqual(4); // detectors really ran
   expect(ms).toBeLessThan(300);
+  const t1 = performance.now(); computeScore(p); const sms = performance.now() - t1;
+  console.log(`computeScore perf: ${sms.toFixed(1)} ms`);
+  expect(sms).toBeLessThan(300);
 });

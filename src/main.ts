@@ -29,7 +29,7 @@ let measureTool: ReturnType<typeof createMeasureTool>;
 let score: ReturnType<typeof createScoreUi>;
 const wideMq = matchMedia('(min-width: 1024px)');
 const selectTool = (id: ToolId): void => {
-  if (id === 'score' && !wideMq.matches) { score.openDialog(); return selectTool('pan'); } // Layout B: dialog, tool stays pan
+  if (id === 'score' && !wideMq.matches) { score.openDialog(); return; } // Layout B: dialog only, active tool stays
   shell.setActiveTool(id);
   siteTool?.exit();
   editTool?.exit();

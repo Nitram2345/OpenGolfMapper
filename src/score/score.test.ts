@@ -3,7 +3,9 @@ import { destination } from '../geo/metric';
 import { updateExistingGeometry } from '../existing/edit';
 import { ignoreFinding, runChecks } from '../rules/findings';
 import { newProject, type Project } from '../project/model';
-import { buildingAt, feat, holeAt, hedgeAcross, projWith, publicPathAcross, T } from '../test/holes';
+import { buildingAt, feat, holeAt, hedgeAcross, projWith, publicPathAcross, T, treeAt } from '../test/holes';
+import { natureHoles } from '../features/detect';
+import type { Target } from '../project/model';
 import { computeScore } from './score';
 
 const sig = (b: number, x = 0) => ({ ...holeAt(destination(T, 90, x), b, 3), signature: true });
@@ -41,5 +43,37 @@ describe('computeScore', () => {
     const r = computeScore(p).relocated;
     expect(r).toHaveLength(1);
     expect(r[0].lengthM).toBeGreaterThan(90);
+  });
+  const tgt = (p: Project, holes: number, profile: Target['profile'] = 'standard'): Project => ({ ...p, target: { holes, profile } as Target });
+  test('natureHoles: Baum innerhalb 47,5 m ja, außerhalb nein', () => {
+    const h = holeAt(T, 0, 4), mid = destination(T, 0, 100);
+    expect(natureHoles(projWith([h], [treeAt(destination(mid, 90, 44))])).has(h.id)).toBe(true);
+    expect(natureHoles(projWith([h], [treeAt(destination(mid, 90, 52))])).has(h.id)).toBe(false);
+  });
+  test('Runde: unvollständiger Platz → 0 Punkte mit Hinweis', () => {
+    const q = part(tgt(projWith([holeAt(T, 0, 4)]), 9), 'round');
+    expect(q.points).toBe(0);
+    expect(q.details.join(' ')).toContain('noch nicht vollständig');
+    expect(part(projWith([holeAt(T, 0, 4)]), 'round').points).toBe(0);
+  });
+  test('Runde: jeder fehlgeschlagene Slot kostet 3, par3-Profil max 6', () => {
+    const a = holeAt(T, 0, 4), near = holeAt(destination(a.green, 0, 20), 0, 4), far = holeAt(destination(a.green, 90, 900), 0, 4);
+    const ok = part(tgt(projWith([a, near]), 2), 'round'), bad = part(tgt(projWith([a, far]), 2), 'round');
+    expect(bad.details.join(' ')).toContain('B8');
+    expect(ok.points - bad.points).toBe(3);
+    const p3 = part(tgt(projWith([a, near]), 2, 'par3'), 'round');
+    expect(p3.max).toBe(6);
+    expect(computeScore(tgt(projWith([a, near]), 2, 'par3')).max).toBe(91);
+  });
+  test('fünf Signatur-Löcher gleiches Merkmal → 19,4 (≤ 40)', () => {
+    const hs = [0, 1, 2, 3, 4].map((i) => sig(0, i * 300));
+    expect(part(projWith(hs, hs.flatMap(hedged)), 'signature').points).toBe(19.4);
+  });
+  test('Hinweise-Teil fällt nie unter 0', () => {
+    const hs = [0, 1, 2, 3, 4, 5].map((i) => holeAt(destination(T, 90, i * 300), 0, 4));
+    const p = projWith(hs, hs.map((h) => publicPathAcross(h, 100)));
+    const { open } = { open: runChecks(p) };
+    expect(open.length).toBeGreaterThanOrEqual(5);
+    expect(part(p, 'findings').points).toBe(0);
   });
 });

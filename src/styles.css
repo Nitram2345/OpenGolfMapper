@@ -34,7 +34,7 @@ dialog.rules .rule-row small { margin-top: -4px; }
 /* Layout A (≥ 1024 px): Leiste links, Panel rechts 300 px, Status über der Karte */
 @media (min-width: 1024px) {
   #map { left: 72px; right: 300px; top: 32px; }
-  .toolbar { position: absolute; transform: none; left: 0; top: 0; bottom: 0; width: 72px; flex-direction: column; border-radius: 0; box-shadow: 1px 0 4px #0002; max-width: none; padding: 4px 0; }
+  .toolbar { position: absolute; transform: none; left: 0; top: 0; bottom: 0; width: 72px; flex-direction: column; border-radius: 0; box-shadow: 1px 0 4px #0002; max-width: none; padding: 4px 0; overflow-y: auto; }
   .toolbar .sep { display: block; }
   .toolbar button { flex-direction: column; gap: 0; font-size: 11px; }
   .toolbar button b { display: block; font-weight: normal; }

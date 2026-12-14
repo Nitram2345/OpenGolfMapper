@@ -78,12 +78,12 @@ export const DETECTORS: Detector[] = [
   } },
 ];
 
-type Ctx0 = { toM: (p: LngLat) => P; objs: Obj[] };
+export type Ctx0 = { toM: (p: LngLat) => P; objs: Obj[] };
 function ctxFor(h: Hole, c0: Ctx0): DetectCtx {
   const line = [h.tee, ...h.bends, h.green].map(c0.toM), box = boxOf(line);
   return { line, segs: segsOf(line), len: lengthM(h), green: line[line.length - 1], toM: c0.toM, objs: c0.objs.filter((o) => near(o.box, box, PRE_M)) };
 }
-const ctx0 = (p: Project, origin: LngLat): Ctx0 => {
+export const ctx0 = (p: Project, origin: LngLat): Ctx0 => {
   const { toM } = localFrame(origin);
   return { toM, objs: p.existing.filter((f) => !f.properties.deleted).map((f) => toObj(f, toM)).filter((o): o is Obj => !!o) };
 };
@@ -92,20 +92,20 @@ const run = (h: Hole, c0: Ctx0): FeatureId[] => { const c = ctxFor(h, c0); retur
 export function detectHole(p: Project, h: Hole): FeatureId[] {
   return run(h, ctx0(p, (p.holes ?? [])[0]?.tee ?? h.tee));
 }
-export function detectFeatures(p: Project): Record<string, FeatureId[]> {
+export function detectFeatures(p: Project, shared?: Ctx0): Record<string, FeatureId[]> {
   const holes = p.holes ?? [];
   if (!holes.length) return {};
-  const c0 = ctx0(p, holes[0].tee);
+  const c0 = shared ?? ctx0(p, holes[0].tee);
   return Object.fromEntries(holes.map((h) => [h.id, run(h, c0)]));
 }
 
 const NATURE: Obj['kind'][] = ['forest', 'tree', 'tree_row', 'water'];
 const NATURE_NEAR_M = CLEAR_HALF_FAIRWAY_M + 30;
 /** Ids of holes with forest/tree/water within 30 m of the fairway edge (half-width + 30 m of the play line). */
-export function natureHoles(p: Project): Set<string> {
+export function natureHoles(p: Project, shared?: Ctx0): Set<string> {
   const holes = p.holes ?? [], out = new Set<string>();
   if (!holes.length) return out;
-  const c0 = ctx0(p, holes[0].tee);
+  const c0 = shared ?? ctx0(p, holes[0].tee);
   for (const h of holes) {
     const c = ctxFor(h, c0);
     if (of(c, ...NATURE).some((o) => c.line.some((q) => o.rings.length && inside(q, o.rings)) || min2(c.segs, o.segs).d <= NATURE_NEAR_M)) out.add(h.id);
