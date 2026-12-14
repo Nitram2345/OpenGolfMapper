@@ -1,0 +1,95 @@
+// Zentrale Konfiguration aller Domain-Zahlen / central place for domain magic numbers.
+// Plain consts, no loader. Rule values can be overridden per project in the Regeln dialog (RULE_DEFAULTS = defaults only).
+
+/** Regel-Standardwerte (m, °, Par, Anzahl) / default values of every rule; keys = rule id. */
+export const RULE_DEFAULTS: Record<string, Record<string, number>> = {
+  B3: { p3Min: 130, p3Max: 230, p4Min: 280, p4Max: 430, p5Min: 450, p5Max: 560 },
+  B3MAX: { p3MaxM: 235, p4MaxM: 435, p5MaxM: 575 },
+  C1: { minM: 60, skipM: 60 },
+  C2: { minM: 70 },
+  C3: { minM: 50 },
+  C4: { minM: 30 },
+  C5: { minM: 25 },
+  B14: { freeM: 30 },
+  B4: { axisM: 25, mastM: 27 },
+  B12: { afterTeeM: 100, beforeGreenM: 30 },
+  C17: { minM: 8 },
+  C18: { extraM: 8, widthM: 2 },
+  C19: { extraM: 2, crownM: 4 },
+  C20: { minM: 2 },
+  C21: { minM: 10 },
+  B8: { warnM: 80, hardM: 180, pathFactor: 1.5 },
+  RANGE: { minLengthM: 250, minWidthM: 80 },
+  LOOP: { minM: 2900, maxM: 3100, parMin: 35, parMax: 37 },
+  C10: { p3Min: 2, p3Max: 3, p4Min: 4, p4Max: 5, p5Min: 1, p5Max: 3 },
+  C11: { maxRun: 3, angleDeg: 30 },
+  B10: { per18: 6 },
+  B1: { minM: 5800, maxM: 6200 },
+  B2: { minPar: 71, maxPar: 72 },
+  B5: { maxM: 100 },
+  B7: { maxM: 80 },
+  C8: { maxM: 80 },
+  B6: { minM: 20 },
+  C7: { pathM: 40 },
+  B15: { radiusM: 250, minM: 50 },
+};
+
+/** Bahn-Geometrie / hole geometry (m) */
+export const HOLE = {
+  defaultLengthM: { 3: 170, 4: 360, 5: 500 } as Record<3 | 4 | 5, number>, // Standardlänge je Par
+  bendAtM: 220, // Knick bei Par 4/5 nach so vielen m
+  minLastSegmentM: 20, // letztes Segment mindestens (Grün nicht auf dem Knick)
+  teeOffsetsM: { 3: [0, 10, 25], 4: [0, 25, 60], 5: [0, 25, 60] } as Record<3 | 4 | 5, number[]>, // Abschläge hinter dem Tee
+  fairway: { widthM: 35, greenWidthM: 28, taperM: 60 },
+  green: { rx: 15, ry: 11, n: 32 }, // Grün-Ellipse (Halbachsen m, Eckpunkte)
+  landingM: [180, 260] as [number, number], // Landezone von/bis ab Tee
+};
+
+/** Grün als Kreis in Regeln / green circle radius used by rules (m) */
+export const GREEN_R = 15;
+/** Abtastschritt entlang Spiellinie / sampling step along play line (m) */
+export const STEP_M = 10;
+/** Weg-Snap für B8: Weg gilt als verbunden, wenn Grün/Tee höchstens so weit entfernt (m) */
+export const PATH_SNAP_M = 15;
+/** Mindest-Vorfilter-Rand um Bahn-Boxen (m) / minimum prefilter margin around hole boxes */
+export const PREFILTER_MIN_M = 100;
+
+/** Merkmal-Erkennung / feature detection thresholds (m, °, Anteil) */
+export const DETECT = {
+  clearFrac: 0.5, // Anteil Baum-Treffer im Ring für "Schneise"
+  clearRingM: 15, // Ring-Mitte neben Fairway-Rand
+  halfFairwayM: 17.5, // halbe Fairway-Breite
+  treeRowM: 5, // Baumreihe zählt bis so nah
+  waterEndM: 20, // Wasser-Querung zählt nur vor den letzten m
+  greenWaterM: 15, // Wasser am Grün
+  doglegDeg: 20, // Mindestknick
+  sandGreenM: 40, // Sand am Grün
+  sandLandingM: 20, // Sand an Landezone
+  prefilterM: 100, // Objekt-Vorfilter-Rand
+  natureM: 30, // Natur nahe Fairway-Rand
+};
+
+/** Bewertung / score weights, penalties, caps */
+export const SCORE = {
+  max: { signature: 40, nature: 20, findings: 25, round: 15 } as const,
+  sigPoints: 10, // je Signatur-Loch, wiederholtes Hauptmerkmal halbiert (diminishing factor)
+  sigDecay: 2,
+  penaltyYellow: 5, penaltyRed: 10, penaltyIgnored: 2,
+  roundSlotPoints: 3,
+  loopsOf: 9,
+};
+
+/** Gelände-Check / site check */
+export const SITE = {
+  haPerLoop: { standard: 25, par3: 8 } as const, // Spec §6.1
+  corridor: { standard: { lengthM: 350, widthM: 60 }, par3: { lengthM: 230, widthM: 60 } } as const,
+  corridorScan: { stepM: 20, angleStepDeg: 10 }, // Abtastraster der Korridorsuche
+  yellowRatio: 0.8, // Ampel gelb ab Anteil der Soll-Fläche
+  defaultPathWidthM: 3,
+};
+
+/** OSM-Laden / loading */
+export const OSM = { maxLoadHa: 2000, bboxMarginM: 100 };
+
+/** Verzögerung bis Prüfungen/Site-Check neu laufen (ms) */
+export const DEBOUNCE_MS = 300;

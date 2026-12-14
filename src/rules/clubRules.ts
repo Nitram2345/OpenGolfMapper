@@ -1,3 +1,4 @@
+import { GREEN_R } from '../config';
 import { distM, distToPolygonM, inRing, localFrame, type LngLat } from '../geo/metric';
 import type { Hole } from '../holes/model';
 import type { Facility, FacilityKind, Project } from '../project/model';
@@ -5,7 +6,6 @@ import { findingKey, type Finding } from './findings';
 import { RULES, ruleValue } from './table';
 
 type P = [number, number];
-const GREEN_R = 15; // same green circle as holeRules
 const ring = (f: Facility) => (f.geometry as GeoJSON.Polygon).coordinates[0] as LngLat[];
 const polys = (p: Project, kind: FacilityKind) => (p.facilities ?? []).filter((f) => f.properties.kind === kind && f.geometry.type === 'Polygon');
 

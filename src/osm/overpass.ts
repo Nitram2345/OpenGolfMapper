@@ -1,9 +1,10 @@
 import osmtogeojson from 'osmtogeojson';
 import { t } from '../i18n/de';
 import type { ExistingFeature, Project } from '../project/model';
+import { OSM } from '../config';
 import { classify } from './classify';
 
-export const MAX_LOAD_HA = 2000;
+export const MAX_LOAD_HA = OSM.maxLoadHa;
 // ponytail: ordered public endpoints; overpass-api.de may ban shared IPs, mirrors are tried on failure.
 export const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -30,12 +31,12 @@ function bboxOf(site: GeoJSON.Feature<GeoJSON.Polygon>[], marginM: number) {
 }
 
 /** Area (ha) of the buffered bounding box the Overpass query covers. */
-export function queryBboxHa(site: GeoJSON.Feature<GeoJSON.Polygon>[], marginM = 100): number {
+export function queryBboxHa(site: GeoJSON.Feature<GeoJSON.Polygon>[], marginM = OSM.bboxMarginM): number {
   const { s, w, n, e } = bboxOf(site, marginM);
   return ((n - s) * M_PER_DEG * (e - w) * M_PER_DEG * Math.cos(((s + n) / 2) * Math.PI / 180)) / 10000;
 }
 
-export function buildOverpassQuery(site: GeoJSON.Feature<GeoJSON.Polygon>[], marginM = 100): string {
+export function buildOverpassQuery(site: GeoJSON.Feature<GeoJSON.Polygon>[], marginM = OSM.bboxMarginM): string {
   const { s, w, n, e } = bboxOf(site, marginM);
   const bb = `(${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)})`;
   const q = (filter: string) => `nwr${filter}${bb};`;

@@ -2,12 +2,11 @@ import buffer from '@turf/buffer';
 import union from '@turf/union';
 import { featureCollection, lineString } from '@turf/helpers';
 import { bearingDeg, distM, localFrame, type LngLat } from '../geo/metric';
-import type { Hole, Par } from './model';
+import { HOLE } from '../config';
+import type { Hole } from './model';
 
-const TEE_OFFSETS_M: Record<Par, number[]> = { 3: [0, 10, 25], 4: [0, 25, 60], 5: [0, 25, 60] };
-const FAIRWAY_M = { width: 35, greenWidth: 28, taperM: 60 };
-const GREEN_M = { rx: 15, ry: 11, n: 32 };
-const LANDING_M: [number, number] = [180, 260];
+const TEE_OFFSETS_M = HOLE.teeOffsetsM, GREEN_M = HOLE.green, LANDING_M = HOLE.landingM;
+const FAIRWAY_M = { width: HOLE.fairway.widthM, greenWidth: HOLE.fairway.greenWidthM, taperM: HOLE.fairway.taperM };
 
 const pts = (h: Hole): LngLat[] => [h.tee, ...h.bends, h.green];
 

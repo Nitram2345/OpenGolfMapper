@@ -2,7 +2,7 @@ import { de, t } from '../i18n/de';
 import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import type { Shell } from '../ui/shell';
-import { RULES } from './table';
+import { RULES, ruleVars } from './table';
 
 /** null = restore default; non-finite or negative values are ignored. */
 export function setRuleOverride(p: Project, ruleKey: string, value: number | null): Project {
@@ -28,7 +28,7 @@ export function createRulesDialog(store: Store<Project>, shell: Shell): () => vo
     for (const r of RULES.filter((x) => Object.keys(x.values).length)) {
       const box = el('section', '', { className: 'rule' });
       box.append(el('h3', `${r.id} ${t(r.titleKey as Parameters<typeof t>[0])}`));
-      if (r.noteKey) box.append(el('p', t(r.noteKey as Parameters<typeof t>[0])));
+      if (r.noteKey) box.append(el('p', t(r.noteKey as Parameters<typeof t>[0], ruleVars(p, r.id))));
       for (const [k, def] of Object.entries(r.values)) {
         const rk = `${r.id}.${k}`;
         const cur = p.ruleOverrides?.[rk] ?? def;

@@ -1,3 +1,4 @@
+import { DETECT } from '../config';
 import { de } from '../i18n/de';
 import { localFrame, type LngLat } from '../geo/metric';
 import { landingZone, lengthM } from '../holes/geometry';
@@ -9,10 +10,9 @@ export type FeatureId = 'clearing' | 'overWater' | 'greenWater' | 'doglegTrees' 
 export interface DetectCtx { line: P[]; segs: Seg[]; len: number; green: P; objs: Obj[]; toM: (p: LngLat) => P }
 export interface Detector { id: FeatureId; labelKey: keyof typeof de; detect(h: Hole, ctx: DetectCtx): boolean }
 
-// ponytail: thresholds are fixed constants (not in RULES); move there if designers need to tune them
-const CLEAR_FRAC = 0.5, CLEAR_RING_M = 15, CLEAR_HALF_FAIRWAY_M = 17.5, TREE_ROW_M = 5;
-const WATER_END_M = 20, GREEN_WATER_M = 15, DOGLEG_DEG = 20, SAND_GREEN_M = 40, SAND_LANDING_M = 20;
-const PRE_M = 100; // object prefilter margin around the hole box (covers ring 33 m, sand 40 m + green radius)
+// thresholds live in config.ts (not in RULES); move to RULES if designers need to tune them
+const { clearFrac: CLEAR_FRAC, clearRingM: CLEAR_RING_M, halfFairwayM: CLEAR_HALF_FAIRWAY_M, treeRowM: TREE_ROW_M, waterEndM: WATER_END_M,
+  greenWaterM: GREEN_WATER_M, doglegDeg: DOGLEG_DEG, sandGreenM: SAND_GREEN_M, sandLandingM: SAND_LANDING_M, prefilterM: PRE_M } = DETECT; // PRE_M covers ring 33 m, sand 40 m + green radius
 
 const distTo = (q: P, o: Obj) => (o.rings.length && inside(q, o.rings) ? 0 : Math.min(...o.segs.map(([a, b]) => ptSeg(q, a, b).d)));
 const of = (c: DetectCtx, ...k: Obj['kind'][]) => c.objs.filter((o) => k.includes(o.kind));
@@ -100,7 +100,7 @@ export function detectFeatures(p: Project, shared?: Ctx0): Record<string, Featur
 }
 
 const NATURE: Obj['kind'][] = ['forest', 'tree', 'tree_row', 'water'];
-const NATURE_NEAR_M = CLEAR_HALF_FAIRWAY_M + 30;
+const NATURE_NEAR_M = CLEAR_HALF_FAIRWAY_M + DETECT.natureM;
 /** Ids of holes with forest/tree/water within 30 m of the fairway edge (half-width + 30 m of the play line). */
 export function natureHoles(p: Project, shared?: Ctx0): Set<string> {
   const holes = p.holes ?? [], out = new Set<string>();

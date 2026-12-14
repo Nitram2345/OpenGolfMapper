@@ -1,3 +1,4 @@
+import { DEBOUNCE_MS } from '../config';
 import { t } from '../i18n/de';
 import type { Project, Target } from '../project/model';
 import type { Store } from '../state/store';
@@ -46,7 +47,7 @@ export function createSitePanel(store: Store<Project>, shell: Shell) {
     }));
   }
   const recompute = () => { check = checkSite(store.get()); render(); };
-  const schedule = () => { clearTimeout(timer); timer = setTimeout(recompute, 300); };
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(recompute, DEBOUNCE_MS); };
   let last: [unknown, unknown] = [null, null];
   store.subscribe((p) => {
     if (p.site !== last[0] || p.existing !== last[1]) { last = [p.site, p.existing]; schedule(); } else render(); // target-only change: no recompute

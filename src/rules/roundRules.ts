@@ -1,3 +1,4 @@
+import { GREEN_R, PATH_SNAP_M } from '../config';
 import { bearingDeg, distM, distToLineM, type LngLat } from '../geo/metric';
 import { lengthM, teePoints } from '../holes/geometry';
 import type { Hole } from '../holes/model';
@@ -24,12 +25,11 @@ export function checkRound(p: Project): Finding[] {
     ...p.existing.flatMap((f) => f.properties.kind !== 'path' || f.properties.deleted ? []
       : f.geometry.type === 'LineString' ? [f.geometry.coordinates as LngLat[]] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates as LngLat[][] : []),
   ];
-  const SNAP_M = 15, GREEN_R_M = 15; // ponytail: fixed constants; green radius ≈ GREEN_M.rx, make rule values if users need to tune
   for (const a of hs) {
     const b = hs.find((h) => h.number === a.number + 1);
     if (!b) continue;
     const tees = teePoints(b), d = Math.round(Math.min(...tees.map((q) => distM(a.green, q))));
-    const withPath = lines.some((l) => distToLineM(a.green, l) <= GREEN_R_M + SNAP_M && tees.some((q) => distToLineM(q, l) <= SNAP_M));
+    const withPath = lines.some((l) => distToLineM(a.green, l) <= GREEN_R + PATH_SNAP_M && tees.some((q) => distToLineM(q, l) <= PATH_SNAP_M));
     const k = withPath ? v('B8', 'pathFactor') : 1, w = v('B8', 'warnM') * k, r = v('B8', 'hardM') * k;
     if (d > w) add('B8', [a.id, b.id], a.green, { n: a.number, m: b.number, ist: d, soll: Math.round(d > r ? r : w) }, d > r, withPath ? 'ruleB8PathMsg' : undefined);
   }

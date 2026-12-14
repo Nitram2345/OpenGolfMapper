@@ -1,10 +1,11 @@
 import type * as maplibregl from 'maplibre-gl';
+import { DEBOUNCE_MS } from '../config';
 import { t } from '../i18n/de';
 import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import type { Shell } from '../ui/shell';
 import { ignoreFinding, runChecks, splitFindings, unignoreFinding, type Finding } from './findings';
-import { RULES } from './table';
+import { RULES, ruleVars } from './table';
 
 const SRC = 'ogm-findings';
 const fc = (fs: Finding[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection',
@@ -69,8 +70,9 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
         const rule = RULES.find((r) => r.id === f.ruleId)!;
         if (isIgnored) li.append(el('small', store.get().ignoreReasons?.[f.key] || t('findingsNoReason')));
         if (sel === f.key) {
-          li.append(el('p', T(rule.reasonKey)));
-          if (rule.noteKey) li.append(el('p', T(rule.noteKey)));
+          const vars = ruleVars(store.get(), rule.id);
+          li.append(el('p', t(rule.reasonKey as never, vars)));
+          if (rule.noteKey) li.append(el('p', t(rule.noteKey as never, vars)));
           if (isIgnored) li.append(el('button', t('findingsRecheck'), { onclick: () => store.set((p) => unignoreFinding(p, f.key)) }));
           else if (rule.ignorable === false) li.append(el('p', t('findingsHard')));
           else if (ignoring === f.key) li.append(chooser(f));
@@ -92,7 +94,7 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
   function render() {
     applySel();
     // skip identical rebuilds (store/recompute ticks) so focus and scroll in the reason chooser survive
-    const s = JSON.stringify([sel, ignoring, panelOn, dlg.open, all.map((f) => [f.key, f.severity, msg(f)]), store.get().ignored, store.get().ignoreReasons]);
+    const s = JSON.stringify([sel, ignoring, panelOn, dlg.open, all.map((f) => [f.key, f.severity, msg(f)]), store.get().ignored, store.get().ignoreReasons, store.get().ruleOverrides]);
     if (s === sig) return;
     sig = s;
     if (panelOn) shell.panelEl.replaceChildren(list());
@@ -123,7 +125,7 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
     if (p.id !== lastId) { lastId = p.id; clearTimeout(timer); last = deps(p); return recompute(); } // load/import/new: no stale findings
     if (deps(p).every((x, i) => x === last[i])) { clearTimeout(timer); return refresh(); } // reverted (e.g. undo) before the debounce fired
     clearTimeout(timer);
-    timer = setTimeout(() => { last = deps(store.get()); recompute(); }, 300);
+    timer = setTimeout(() => { last = deps(store.get()); recompute(); }, DEBOUNCE_MS);
   });
 
   const wideMq = matchMedia('(min-width: 1024px)');

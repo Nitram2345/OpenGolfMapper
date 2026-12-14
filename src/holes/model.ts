@@ -1,15 +1,13 @@
 import { bearingDeg, destination, distM, type LngLat } from '../geo/metric';
+import { HOLE } from '../config';
 import type { Project } from '../project/model';
 
 export type Par = 3 | 4 | 5;
 export interface Hole { id: string; number: number; par: Par; tee: LngLat; bends: LngLat[]; green: LngLat;
   name?: string; signature?: boolean }
 
-export const HOLE_DEFAULTS: { defaultLengthM: Record<Par, number>; bendAtM: number } = {
-  defaultLengthM: { 3: 170, 4: 360, 5: 500 },
-  bendAtM: 220,
-};
-const MIN_LAST_SEGMENT_M = 20; // ponytail: keeps green off the last bend when bends already exceed the target length
+export const HOLE_DEFAULTS = HOLE;
+const MIN_LAST_SEGMENT_M = HOLE.minLastSegmentM; // keeps green off the last bend when bends already exceed the target length
 
 export function newHole(p: Project, tee: LngLat, bearing: number): Hole {
   const number = Math.max(0, ...(p.holes ?? []).map((h) => h.number)) + 1;

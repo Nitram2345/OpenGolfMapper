@@ -1,3 +1,4 @@
+import { GREEN_R, PREFILTER_MIN_M, STEP_M } from '../config';
 import { distToPolygonM, inRing, localFrame, type LngLat } from '../geo/metric';
 import { landingZone, lengthM, teePoints } from '../holes/geometry';
 import type { Hole } from '../holes/model';
@@ -12,8 +13,7 @@ export interface Obj { id: string; kind: ExistingKind; pub: boolean; widthM?: nu
 type ZoneName = 'tee' | 'green' | 'landing' | 'line';
 interface H { h: Hole; segs: Seg[]; len: number; box: number[]; z: Record<ZoneName, Zone> }
 
-export const GREEN_R = 15; // ponytail: green as circle of rx (conservative); exact ellipse not worth it
-export const STEP_M = 10;
+export { GREEN_R, STEP_M };
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]];
 const x2 = (a: P, b: P) => a[0] * b[1] - a[1] * b[0];
 export const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -109,7 +109,7 @@ export function checkHoles(p: Project): Finding[] {
   const nearClub = (q: P) => Math.min(...clubs.map((r) => distToPolygonM(toLngLat(q), r)));
   // prefilter margin: largest active distance limit (incl. overrides), at least 100 m, plus green radius
   const hedgeW = Math.max(ruleValue(p, 'C18', 'widthM'), ...p.existing.map((f) => f.properties.widthM ?? 0));
-  const preM = GREEN_R + Math.max(100, ...['C1.minM', 'C2.minM', 'C3.minM', 'C4.minM', 'C5.minM', 'B4.axisM', 'B4.mastM', 'C17.minM', 'C20.minM', 'C21.minM']
+  const preM = GREEN_R + Math.max(PREFILTER_MIN_M, ...['C1.minM', 'C2.minM', 'C3.minM', 'C4.minM', 'C5.minM', 'B4.axisM', 'B4.mastM', 'C17.minM', 'C20.minM', 'C21.minM']
     .map((k) => ruleValue(p, k.split('.')[0], k.split('.')[1])),
     hedgeW / 2 + ruleValue(p, 'C18', 'extraM'), ruleValue(p, 'C19', 'crownM') + ruleValue(p, 'C19', 'extraM'));
   const add = (ruleId: string, ids: string[], hs: Hole[], at: P, vars: Record<string, string | number>) =>

@@ -5,6 +5,7 @@ import intersect from '@turf/intersect';
 import buffer from '@turf/buffer';
 import kinks from '@turf/kinks';
 import { featureCollection } from '@turf/helpers';
+import { SITE } from '../config';
 import { t } from '../i18n/de';
 import type { Project, Target } from '../project/model';
 import { localFrame } from '../geo/metric';
@@ -12,15 +13,12 @@ import { localFrame } from '../geo/metric';
 type Site = GeoJSON.Feature<GeoJSON.Polygon>[];
 type Area = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
 
-export const HA_PER_LOOP = { standard: 25, par3: 8 } as const; // Spec §6.1
-export const CORRIDOR = {
-  standard: { lengthM: 350, widthM: 60 }, // Par 5 may be a dogleg
-  par3: { lengthM: 230, widthM: 60 },
-} as const;
+export const HA_PER_LOOP = SITE.haPerLoop;
+export const CORRIDOR = SITE.corridor;
 export interface SiteCheck { grossHa: number; netHa: number; forestHa: number; longestCorridorM: number; errors: string[] }
 export type Light = 'green' | 'yellow' | 'red';
 
-const DEFAULT_PATH_WIDTH_M = 3;
+const DEFAULT_PATH_WIDTH_M = SITE.defaultPathWidthM;
 
 const uni = (fs: Area[]): Area | null => (fs.length < 2 ? (fs[0] ?? null) : (union(featureCollection(fs)) as Area | null));
 
@@ -36,9 +34,9 @@ export function corridorLength(a: Area, widthM: number): number {
   const polys = inner.geometry.type === 'Polygon' ? [inner.geometry.coordinates] : inner.geometry.coordinates;
   const { toM } = localFrame(polys[0][0][0] as [number, number]);
   const rings = polys.flat().map((r) => r.map((c) => toM(c as [number, number])));
-  const STEP = 20;
+  const STEP = SITE.corridorScan.stepM;
   let best = 0;
-  for (let deg = 0; deg < 180; deg += 10) {
+  for (let deg = 0; deg < 180; deg += SITE.corridorScan.angleStepDeg) {
     const c = Math.cos((deg * Math.PI) / 180), s = Math.sin((deg * Math.PI) / 180);
     const r = rings.map((ring) => ring.map(([x, y]) => [x * c + y * s, -x * s + y * c]));
     const vs = r.flat().map((p) => p[1]);
@@ -97,7 +95,7 @@ export function rateTarget(c: SiteCheck, tg: Target): { light: Light; reasons: s
   const need = (HA_PER_LOOP[tg.profile] * tg.holes) / 9;
   const cor = CORRIDOR[tg.profile];
   const reasons: string[] = [];
-  const areaOk = c.netHa >= need, areaYellow = c.netHa >= 0.8 * need;
+  const areaOk = c.netHa >= need, areaYellow = c.netHa >= SITE.yellowRatio * need;
   const corOk = c.longestCorridorM >= cor.lengthM;
   if (!areaOk) reasons.push(t('reasonArea', { net: c.netHa.toFixed(1), need: need.toFixed(1) }));
   if (!corOk) reasons.push(t('reasonCorridor', { have: Math.round(c.longestCorridorM), need: cor.lengthM }));
