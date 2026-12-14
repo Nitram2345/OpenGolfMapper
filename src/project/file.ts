@@ -17,6 +17,13 @@ const existingOk = (f: any) =>
   baseOk(f) && GEOMS.includes(f.geometry.type) && KINDS.includes(f.properties.kind) && (f.properties.source === 'osm' || f.properties.source === 'user')
   && (f.properties.relocated === undefined || typeof f.properties.relocated === 'boolean');
 
+// relocated only makes sense on edited OSM paths; drop the flag elsewhere
+const cleanRelocated = (f: any) => {
+  if (!f.properties.relocated || (f.properties.source === 'osm' && f.properties.kind === 'path')) return f;
+  const { relocated: _r, ...properties } = f.properties;
+  return { ...f, properties };
+};
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pointOk = (c: any) => Array.isArray(c) && c.length === 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
 const flat = (c: any): any[] => (typeof c[0] === 'number' ? [c] : c.flatMap(flat));
@@ -40,7 +47,7 @@ export function validateProject(o: any): Project {
   if (typeof o?.schema === 'number' && o.schema > 1) throw new ProjectFileError(t('importNewerSchema'));
   if (o?.schema !== 1 || !Array.isArray(o.site) || !Array.isArray(o.existing)
     || typeof o.id !== 'string' || typeof o.name !== 'string') throw new ProjectFileError(t('importInvalid'));
-  const out = { ...o, site: o.site.filter(siteOk), existing: o.existing.filter(existingOk) } as Project;
+  const out = { ...o, site: o.site.filter(siteOk), existing: o.existing.filter(existingOk).map(cleanRelocated) } as Project;
   if (Array.isArray(o.facilities)) out.facilities = o.facilities.filter(facilityOk).filter(((s) => (f: any) => !s.has(f.properties.id) && s.add(f.properties.id))(new Set<string>())); else delete out.facilities;
   if (Array.isArray(o.holes)) out.holes = cleanHoles(o.holes); else delete out.holes;
   if (Array.isArray(o.ignored)) out.ignored = o.ignored.filter((x: unknown) => typeof x === 'string'); else delete out.ignored;

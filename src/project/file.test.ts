@@ -59,3 +59,16 @@ test('ignoreReasons: ungültige verworfen, lange gekürzt', () => {
   expect(parseProjectFile(JSON.stringify(p)).ignoreReasons).toEqual({ a: 'x'.repeat(200), c: 'ok' });
   expect(parseProjectFile(JSON.stringify({ ...newProject(), ignoreReasons: [1] })).ignoreReasons).toBeUndefined();
 });
+
+describe('relocated', () => {
+  const mk = (properties: object) => ({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } });
+  const load = (...f: object[]) => parseProjectFile(JSON.stringify({ ...newProject(), existing: f })).existing;
+  test('relocated: "yes" verwirft das Feature', () => {
+    expect(load(mk({ id: 'osm:way/1', kind: 'path', source: 'osm', relocated: 'yes' }))).toHaveLength(0);
+  });
+  test('relocated nur bei OSM-Weg, sonst Flag entfernt', () => {
+    const r = load(mk({ id: 'osm:way/1', kind: 'path', source: 'osm', relocated: true }), mk({ id: 'osm:way/2', kind: 'hedge', source: 'osm', relocated: true }),
+      mk({ id: crypto.randomUUID(), kind: 'path', source: 'user', relocated: true }));
+    expect(r.map((f) => f.properties.relocated)).toEqual([true, undefined, undefined]);
+  });
+});
