@@ -3,7 +3,7 @@ import { createMap } from './map/createMap';
 import { applyImagery, imagerySource } from './map/imagery';
 import { t } from './i18n/de';
 import { createShell } from './ui/shell';
-import { loadSettings, openSettings, saveSettings } from './ui/settings';
+import { buildSettingsForm, loadSettings, openSettings, saveSettings } from './ui/settings';
 import { createStore } from './state/store';
 import { newProject, type Project } from './project/model';
 import { createAutosave, loadLastProject } from './project/storage';
@@ -36,9 +36,10 @@ const selectTool = (id: ToolId): void => {
   facTool?.exit();
   holeTool?.exit();
   measureTool?.exit();
-  score?.setPanelActive(false); findings?.setPanelActive(false); // both share panelEl: clear first, then activate the chosen one
+  score?.setPanelActive(false); findings?.setPanelActive(false); setSettingsPanel(false); // both share panelEl: clear first, then activate the chosen one
   score?.setPanelActive(id === 'score');
   findings?.setPanelActive(id === 'findings');
+  setSettingsPanel(id === 'pan' && wideMq.matches);
   if (id === 'site') siteTool?.enter();
   if (id === 'existing') editTool?.enter();
   if (id === 'facilities') facTool?.enter();
@@ -73,9 +74,20 @@ const syncImagery = () => {
   const s = loadSettings();
   shell.setImagery(s.imageryOn && !!imagerySource(s), s.imageryOpacity);
 };
-const openSettingsDlg = () => openSettings((s) => (applyImagery(map, s), syncImagery()), (v) => (setOpacity(v), syncImagery()));
-shell.onSettings(openSettingsDlg);
-shell.onImageryOpacity((v) => (saveSettings({ ...loadSettings(), imageryOpacity: v }), setOpacity(v)));
+const onSet = (s: ReturnType<typeof loadSettings>) => (applyImagery(map, s), syncImagery());
+const onOp = (v: number) => (setOpacity(v), syncImagery());
+const openSettingsDlg = () => openSettings(onSet, onOp);
+// Settings form in the right panel while the pan tool is active (Layout A); only clears what it owns.
+let settingsPanelOn = false;
+function setSettingsPanel(on: boolean): void {
+  const was = settingsPanelOn;
+  settingsPanelOn = on;
+  if (on) shell.panelEl.replaceChildren(buildSettingsForm(onSet, onOp));
+  else if (was) shell.panelEl.replaceChildren();
+}
+setSettingsPanel(wideMq.matches);
+shell.onSettings(() => (wideMq.matches ? selectTool('pan') : openSettingsDlg()));
+shell.onImageryOpacity((v) => (saveSettings({ ...loadSettings(), imageryOpacity: v }), setOpacity(v), settingsPanelOn && setSettingsPanel(true)));
 shell.onImageryToggle(() => {
   const s = loadSettings();
   if (!imagerySource(s)) return openSettingsDlg();
@@ -131,4 +143,4 @@ loadLastProject().then(
   },
   () => shell.setWarning(t('autosaveUnavailable')),
 );
-wideMq.addEventListener('change', () => { if (!wideMq.matches && shell.activeTool() === 'score') selectTool('pan'); });
+wideMq.addEventListener('change', () => { if (!wideMq.matches && shell.activeTool() === 'score') selectTool('pan'); setSettingsPanel(wideMq.matches && shell.activeTool() === 'pan'); });

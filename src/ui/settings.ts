@@ -31,11 +31,10 @@ export function saveSettings(s: Settings): void {
   }
 }
 
-/** Modal dialog; calls onChange after every change (already saved). */
-export function openSettings(onChange: (s: Settings) => void, onOpacity: (v: number) => void): void {
+/** Settings form (shared by dialog and side panel); calls onChange after every change (already saved). */
+export function buildSettingsForm(onChange: (s: Settings) => void, onOpacity: (v: number) => void): HTMLElement {
   const s = loadSettings();
-  const dlg = document.createElement('dialog');
-  dlg.className = 'settings';
+  const dlg = document.createElement('div');
   const opts = [
     ['none', t('imageryNone')],
     ...IMAGERY_PRESETS.map((p) => [`wms:${p.id}`, p.name]),
@@ -49,8 +48,7 @@ export function openSettings(onChange: (s: Settings) => void, onOpacity: (v: num
     <label>${t('imageryOpacity')} <output id="s-opv"></output><input id="s-op-range" type="range" min="0" max="100"></label>
     <label>${t('esriKey')}<input id="s-key" type="password" autocomplete="off"></label>
     <label>${t('overpassUrl')}<input id="s-op" type="url" placeholder="https://…/api/interpreter" autocomplete="off"></label>
-    <p><a href="https://location.arcgis.com/sign-up/" target="_blank" rel="noopener">${t('esriRegister')}</a><br>${t('esriKeyHint')}</p>
-    <button id="s-close">${t('close')}</button>`;
+    <p><a href="https://location.arcgis.com/sign-up/" target="_blank" rel="noopener">${t('esriRegister')}</a><br>${t('esriKeyHint')}</p>`;
   const sel = dlg.querySelector<HTMLSelectElement>('#s-img')!;
   const key = dlg.querySelector<HTMLInputElement>('#s-key')!;
   const esriOpt = sel.querySelector<HTMLOptionElement>('option[value="esri"]')!;
@@ -80,7 +78,17 @@ export function openSettings(onChange: (s: Settings) => void, onOpacity: (v: num
   };
   key.onchange = sync;
   op.onchange = sync;
-  dlg.querySelector<HTMLButtonElement>('#s-close')!.onclick = () => dlg.close();
+  return dlg;
+}
+
+/** Modal dialog (Layout B). */
+export function openSettings(onChange: (s: Settings) => void, onOpacity: (v: number) => void): void {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'settings';
+  const close = document.createElement('button');
+  close.textContent = t('close');
+  close.onclick = () => dlg.close();
+  dlg.append(buildSettingsForm(onChange, onOpacity), close);
   dlg.onclose = () => dlg.remove();
   document.body.append(dlg);
   dlg.showModal();

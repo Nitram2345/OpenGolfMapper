@@ -16,6 +16,8 @@ function ensureLayers(map: maplibregl.Map, open: Finding[]): void {
   if (map.getLayer(SRC)) return;
   map.addLayer({ id: SRC, type: 'circle', source: SRC, layout: { 'circle-sort-key': ['case', ['get', 'hard'], 1, 0] }, paint: { 'circle-radius': 12, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2,
     'circle-color': ['case', ['get', 'hard'], '#d32f2f', '#fdd835'] } });
+  // selected entry: bigger ring on top of the marker, below the "!"; filter is set by applySel
+  map.addLayer({ id: `${SRC}-sel`, type: 'circle', source: SRC, filter: ['==', ['get', 'key'], ''], paint: { 'circle-radius': 19, 'circle-color': ['case', ['get', 'hard'], '#d32f2f', '#fdd835'], 'circle-stroke-color': '#000', 'circle-stroke-width': 5 } });
   map.addLayer({ id: `${SRC}-bang`, type: 'symbol', source: SRC, layout: { 'text-field': '!', 'text-font': ['Noto Sans Bold'], 'text-size': 16, 'text-allow-overlap': true },
     paint: { 'text-color': ['case', ['get', 'hard'], '#ffffff', '#222222'] } });
 }
@@ -84,7 +86,11 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
     return root;
   }
   let sig = '';
+  // highlight the selected entry's marker while the list is visible (panel or dialog)
+  const applySel = () => { if (map.getLayer(`${SRC}-sel`)) map.setFilter(`${SRC}-sel`, ['==', ['get', 'key'], (panelOn || dlg.open) && sel ? sel : '']); };
+  dlg.addEventListener('close', applySel);
   function render() {
+    applySel();
     // skip identical rebuilds (store/recompute ticks) so focus and scroll in the reason chooser survive
     const s = JSON.stringify([sel, ignoring, panelOn, dlg.open, all.map((f) => [f.key, f.severity, msg(f)]), store.get().ignored, store.get().ignoreReasons]);
     if (s === sig) return;
@@ -99,11 +105,11 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
 
   const openList = () => { dlg.showModal(); render(); };
   let hidden = false;
-  const applyHidden = () => { for (const l of [SRC, `${SRC}-bang`]) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', hidden ? 'none' : 'visible'); };
+  const applyHidden = () => { for (const l of [SRC, `${SRC}-sel`, `${SRC}-bang`]) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', hidden ? 'none' : 'visible'); };
   function refresh() {
     const { open: o, ignored } = split();
     shell.setFindings(o.length, o.filter((f) => f.severity === 'hard').length, ignored.length, openList);
-    if (isMapReady()) { ensureLayers(map, o); applyHidden(); }
+    if (isMapReady()) { ensureLayers(map, o); applyHidden(); applySel(); }
     render();
   }
   const recompute = () => { all = runChecks(store.get()); refresh(); };
@@ -137,5 +143,5 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
   last = deps(store.get());
   recompute();
   return { refresh: recompute, setMarkersHidden: (h) => { hidden = h; applyHidden(); },
-    setPanelActive: (on) => { const was = panelOn; panelOn = on; sig = ''; if (on) render(); else if (was) shell.panelEl.replaceChildren(); } };
+    setPanelActive: (on) => { const was = panelOn; panelOn = on; sig = ''; if (on) render(); else if (was) { shell.panelEl.replaceChildren(); applySel(); } } };
 }
