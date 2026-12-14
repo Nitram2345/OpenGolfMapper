@@ -71,9 +71,9 @@ div.findings .entry { display: block; width: 100%; text-align: left; }
 div.findings .hard { color: #d32f2f; }
 div.findings select, div.findings input { display: block; width: 100%; min-height: 44px; box-sizing: border-box; margin: 4px 0; }
 
-.img-ctl { position: absolute; z-index: 3; top: 56px; left: 8px; display: flex; gap: 8px; align-items: center; }
+.img-ctl { position: absolute; z-index: 3; top: 204px; right: 10px; flex-direction: row-reverse; display: flex; gap: 8px; align-items: center; }
 .img-ctl > button { border: 0; border-radius: 22px; background: #fff; box-shadow: 0 1px 6px #0003; font-size: 20px; }
 .img-op { background: #fff; border-radius: 8px; padding: 4px 10px; box-shadow: 0 1px 6px #0003; font-size: 13px; display: flex; gap: 6px; align-items: center; }
 .img-op[hidden] { display: none; }
 .img-op input { width: 100px; min-height: 44px; }
-@media (min-width: 1024px) { .img-ctl { top: 40px; left: 80px; } }
+@media (min-width: 1024px) { .img-ctl { top: 40px; left: 80px; right: auto; flex-direction: row; } }

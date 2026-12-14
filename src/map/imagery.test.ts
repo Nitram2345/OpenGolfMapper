@@ -19,7 +19,7 @@ import { applyImagery } from './imagery';
 import { loadSettings } from '../ui/settings';
 
 const fakeMap = () => {
-  const layers: any[] = [{ id: 'hillshade' }];
+  const layers: any[] = [{ id: 'bg', type: 'background' }, { id: 'lbl', type: 'symbol' }, { id: 'hillshade' }];
   const m: any = {
     layers, before: undefined as unknown,
     getLayer: (id: string) => layers.find((l) => l.id === id),
@@ -29,16 +29,16 @@ const fakeMap = () => {
   };
   return m;
 };
-test('applyImagery: opacity + vor hillshade', () => {
+test('applyImagery: opacity + vor Beschriftung', () => {
   const m = fakeMap();
   applyImagery(m, { imagery: 'wms:bb-dop', esriKey: '', imageryOn: true, imageryOpacity: 0.3 });
-  expect(m.layers[1].paint['raster-opacity']).toBe(0.3);
-  expect(m.before).toBe('hillshade');
+  expect(m.layers.find((l: any) => l.id === 'imagery').paint['raster-opacity']).toBe(0.3);
+  expect(m.before).toBe('lbl');
 });
 test('applyImagery: aus → keine Ebene', () => {
   const m = fakeMap();
   applyImagery(m, { imagery: 'wms:bb-dop', esriKey: '', imageryOn: false, imageryOpacity: 0.3 });
-  expect(m.layers).toHaveLength(1);
+  expect(m.layers).toHaveLength(3);
 });
 test('loadSettings: Deckkraft clamp/default', () => {
   let raw = '';
