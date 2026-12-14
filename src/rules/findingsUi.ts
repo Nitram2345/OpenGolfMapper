@@ -137,5 +137,5 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
   last = deps(store.get());
   recompute();
   return { refresh: recompute, setMarkersHidden: (h) => { hidden = h; applyHidden(); },
-    setPanelActive: (on) => { panelOn = on; sig = ''; if (on) render(); else shell.panelEl.replaceChildren(); } };
+    setPanelActive: (on) => { const was = panelOn; panelOn = on; sig = ''; if (on) render(); else if (was) shell.panelEl.replaceChildren(); } };
 }

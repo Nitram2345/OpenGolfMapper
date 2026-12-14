@@ -98,3 +98,17 @@ export function detectFeatures(p: Project): Record<string, FeatureId[]> {
   const c0 = ctx0(p, holes[0].tee);
   return Object.fromEntries(holes.map((h) => [h.id, run(h, c0)]));
 }
+
+const NATURE: Obj['kind'][] = ['forest', 'tree', 'tree_row', 'water'];
+const NATURE_NEAR_M = CLEAR_HALF_FAIRWAY_M + 30;
+/** Ids of holes with forest/tree/water within 30 m of the fairway edge (half-width + 30 m of the play line). */
+export function natureHoles(p: Project): Set<string> {
+  const holes = p.holes ?? [], out = new Set<string>();
+  if (!holes.length) return out;
+  const c0 = ctx0(p, holes[0].tee);
+  for (const h of holes) {
+    const c = ctxFor(h, c0);
+    if (of(c, ...NATURE).some((o) => c.line.some((q) => o.rings.length && inside(q, o.rings)) || min2(c.segs, o.segs).d <= NATURE_NEAR_M)) out.add(h.id);
+  }
+  return out;
+}

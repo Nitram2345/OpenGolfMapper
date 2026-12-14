@@ -16,6 +16,7 @@ import { createHoleTool } from './holes/holeTool';
 import type { ToolId } from './ui/shell';
 import { createSiteTool } from './site/siteTool';
 import { createFindingsUi } from './rules/findingsUi';
+import { createScoreUi } from './score/scoreUi';
 import { createRulesDialog } from './rules/rulesSettings';
 import { parseProjectFile, ProjectFileError, serializeProject } from './project/file';
 
@@ -25,13 +26,18 @@ let editTool: ReturnType<typeof createEditTool>;
 let facTool: ReturnType<typeof createEditTool>;
 let holeTool: ReturnType<typeof createHoleTool>;
 let measureTool: ReturnType<typeof createMeasureTool>;
-const selectTool = (id: ToolId) => {
+let score: ReturnType<typeof createScoreUi>;
+const wideMq = matchMedia('(min-width: 1024px)');
+const selectTool = (id: ToolId): void => {
+  if (id === 'score' && !wideMq.matches) { score.openDialog(); return selectTool('pan'); } // Layout B: dialog, tool stays pan
   shell.setActiveTool(id);
   siteTool?.exit();
   editTool?.exit();
   facTool?.exit();
   holeTool?.exit();
   measureTool?.exit();
+  score?.setPanelActive(false); findings?.setPanelActive(false); // both share panelEl: clear first, then activate the chosen one
+  score?.setPanelActive(id === 'score');
   findings?.setPanelActive(id === 'findings');
   if (id === 'site') siteTool?.enter();
   if (id === 'existing') editTool?.enter();
@@ -90,6 +96,7 @@ facTool = createEditTool(store, shell, draw, map, FACILITIES_CFG);
 holeTool = createHoleTool(store, shell, map, () => selectTool('pan'));
 measureTool = createMeasureTool(map, shell, () => selectTool('pan'));
 findings = createFindingsUi(map, store, shell, () => mapLoaded, () => selectTool('findings'), () => selectTool('pan'));
+score = createScoreUi(store, shell);
 shell.onRules(createRulesDialog(store, shell));
 store.subscribe(render);
 store.subscribe((p) => {
@@ -124,3 +131,4 @@ loadLastProject().then(
   },
   () => shell.setWarning(t('autosaveUnavailable')),
 );
+wideMq.addEventListener('change', () => { if (!wideMq.matches && shell.activeTool() === 'score') selectTool('pan'); });

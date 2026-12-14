@@ -19,9 +19,9 @@ export function createSitePanel(store: Store<Project>, shell: Shell) {
 
   const status = () => {
     const tg = store.get().target;
-    const sum = holeSummary(store.get().holes ?? []);
+    const hs = store.get().holes ?? [], sum = holeSummary(hs);
     const km = (sum.lengthM / 1000).toFixed(1).replace('.', ',');
-    shell.statusEl.textContent = t('statusHolesPar', { n: sum.count, target: tg?.holes ?? '–', par: sum.par, km }) + (check ? ` · ${t('checkNet')} ${check.netHa.toFixed(1)} ha` : '');
+    shell.statusEl.textContent = t('statusHolesPar', { n: sum.count, target: tg?.holes ?? '–', par: sum.par, km }) + ` · ${t('statusSignature', { n: hs.filter((h) => h.signature).length })}` + (check ? ` · ${t('checkNet')} ${check.netHa.toFixed(1)} ha` : '');
   };
   function render() {
     status();

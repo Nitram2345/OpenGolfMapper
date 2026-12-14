@@ -77,3 +77,10 @@ div.findings select, div.findings input { display: block; width: 100%; min-heigh
 .img-op[hidden] { display: none; }
 .img-op input { width: 100px; min-height: 44px; }
 @media (min-width: 1024px) { .img-ctl { top: 40px; left: 80px; right: auto; flex-direction: row; } }
+
+dialog.score { max-width: min(480px, calc(100% - 32px)); }
+div.score .total { font-size: 28px; font-weight: bold; margin: 4px 0; }
+div.score .bar { height: 10px; background: #e0e0e0; border-radius: 5px; overflow: hidden; }
+div.score .bar div { height: 100%; background: #558b2f; }
+div.score ul { padding-left: 18px; }
+dialog.score button { min-height: 44px; min-width: 44px; }
