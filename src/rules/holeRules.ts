@@ -1,4 +1,4 @@
-import { localFrame, type LngLat } from '../geo/metric';
+import { distToPolygonM, localFrame, type LngLat } from '../geo/metric';
 import { landingZone, lengthM, teePoints } from '../holes/geometry';
 import type { Hole } from '../holes/model';
 import type { ExistingFeature, ExistingKind, Project } from '../project/model';
@@ -36,9 +36,9 @@ function hit(a: P, b: P, c: P, d: P): number | null {
 /** Closest approach of two segments; p lies on the first. */
 function close([a, b]: Seg, [c, d]: Seg) {
   const t = hit(a, b, c, d);
-  if (t !== null) return { d: 0, p: lerp(a, b, t) };
-  const o = [{ d: ptSeg(a, c, d).d, p: a }, { d: ptSeg(b, c, d).d, p: b }];
-  for (const q of [c, d]) { const r = ptSeg(q, a, b); o.push({ d: r.d, p: r.q }); }
+  if (t !== null) { const x = lerp(a, b, t); return { d: 0, p: x, q: x }; }
+  const o = [{ d: ptSeg(a, c, d).d, p: a, q: ptSeg(a, c, d).q }, { d: ptSeg(b, c, d).d, p: b, q: ptSeg(b, c, d).q }];
+  for (const q of [c, d]) { const r = ptSeg(q, a, b); o.push({ d: r.d, p: r.q, q }); }
   return o.reduce((m, x) => (x.d < m.d ? x : m));
 }
 const inside = (p: P, rings: P[][]) => {
@@ -50,12 +50,12 @@ const inside = (p: P, rings: P[][]) => {
   return in_;
 };
 function min2(A: Seg[], B: Seg[]) {
-  let best = { d: Infinity, p: A[0][0] };
+  let best = { d: Infinity, p: A[0][0], q: A[0][0] };
   for (const s of A) for (const t of B) { const c = close(s, t); if (c.d < best.d) best = c; }
   return best;
 }
 function gap(segs: Seg[], o: Obj) {
-  for (const s of segs) if (o.rings.length && inside(s[0], o.rings)) return { d: 0, p: s[0] };
+  for (const s of segs) if (o.rings.length && inside(s[0], o.rings)) return { d: 0, p: s[0], q: s[0] };
   return min2(segs, o.segs);
 }
 function trim(segs: Seg[], from: number, to: number): Seg[] {
@@ -111,6 +111,9 @@ export function checkHoles(p: Project): Finding[] {
   if (!holes.length) return [];
   const { toM, toLngLat } = localFrame(holes[0].tee);
   const out: Finding[] = [];
+  const clubs = (p.facilities ?? []).filter((f) => f.properties.kind === 'clubhouse' && f.geometry.type === 'Polygon')
+    .map((f) => (f.geometry as GeoJSON.Polygon).coordinates[0] as LngLat[]);
+  const nearClub = (q: P) => Math.min(...clubs.map((r) => distToPolygonM(toLngLat(q), r)));
   // prefilter margin: largest active distance limit (incl. overrides), at least 100 m, plus green radius
   const hedgeW = Math.max(ruleValue(p, 'C18', 'widthM'), ...p.existing.map((f) => f.properties.widthM ?? 0));
   const preM = GREEN_R + Math.max(100, ...['C1.minM', 'C2.minM', 'C3.minM', 'C4.minM', 'C5.minM', 'B4.axisM', 'B4.mastM', 'C17.minM', 'C20.minM', 'C21.minM']
@@ -193,12 +196,16 @@ export function checkHoles(p: Project): Finding[] {
     if (c6.d === 0) add('C6', pair, [a.h, b.h], c6.p, {});
     const skip = ruleValue(p, 'C1', 'skipM'), ta = trim(a.segs, skip, a.len - skip), tb = trim(b.segs, skip, b.len - skip);
     if (ta.length && tb.length) {
-      const c1 = min2(ta, tb), lim = ruleValue(p, 'C1', 'minM');
+      const c1 = min2(ta, tb);
+      let lim = ruleValue(p, 'C1', 'minM');
+      // B15: near the clubhouse parallel holes may be closer
+      const rad = ruleValue(p, 'B15', 'radiusM');
+      if (clubs.length && c1.d < lim && nearClub(c1.p) <= rad && nearClub(c1.q) <= rad) lim = ruleValue(p, 'B15', 'minM');
       if (c1.d < lim) add('C1', pair, [a.h, b.h], c1.p, { ist: Math.round(c1.d), soll: lim });
     }
     const l2 = ruleValue(p, 'C2', 'minM');
     const c2 = [a.z.landing.segs.length && min2(a.z.landing.segs, b.segs), b.z.landing.segs.length && min2(b.z.landing.segs, a.segs)]
-      .filter((x): x is { d: number; p: P } => !!x).sort((u, v) => u.d - v.d)[0];
+      .filter((x): x is { d: number; p: P; q: P } => !!x).sort((u, v) => u.d - v.d)[0];
     if (c2 && c2.d < l2) add('C2', pair, [a.h, b.h], c2.p, { ist: Math.round(c2.d), soll: l2 });
   }
   return out;

@@ -1,5 +1,6 @@
 import type { LngLat } from '../geo/metric';
 import type { Project } from '../project/model';
+import { checkClub } from './clubRules';
 import { checkFacilities } from './facilityRules';
 import { checkHoles } from './holeRules';
 import { checkRound } from './roundRules';
@@ -10,7 +11,7 @@ export interface Finding { key: string; ruleId: string; severity: 'warn' | 'hard
 
 export const findingKey = (ruleId: string, ids: string[]): string => `${ruleId}:${[...ids].sort().join('+')}`;
 
-export const runChecks = (p: Project): Finding[] => [...checkHoles(p), ...checkRound(p), ...checkFacilities(p)];
+export const runChecks = (p: Project): Finding[] => [...checkHoles(p), ...checkRound(p), ...checkFacilities(p), ...checkClub(p)];
 
 const ignorable = (ruleId: string) => RULES.find((r) => r.id === ruleId)?.ignorable !== false;
 const touch = (p: Project, ignored: string[], ignoreReasons: Record<string, string>): Project =>

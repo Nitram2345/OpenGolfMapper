@@ -38,3 +38,14 @@ export function distToLineM(p: LngLat, line: LngLat[]): number {
   }
   return best;
 }
+
+/** Distance from p to a polygon ring (metres); 0 inside. */
+export function distToPolygonM(p: LngLat, ring: LngLat[]): number {
+  const q = ring.map(localFrame(p).toM);
+  let in_ = false;
+  for (let i = 1; i < q.length; i++) {
+    const [x1, y1] = q[i - 1], [x2, y2] = q[i];
+    if ((y1 > 0) !== (y2 > 0) && 0 < x1 + ((0 - y1) / (y2 - y1)) * (x2 - x1)) in_ = !in_;
+  }
+  return in_ ? 0 : distToLineM(p, ring);
+}
