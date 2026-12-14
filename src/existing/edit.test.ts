@@ -3,7 +3,8 @@ import { newProject } from '../project/model';
 import { mergeExisting } from '../osm/overpass';
 import { osmHouseOld, osmPath, userTree, projWith } from '../test/fixtures';
 import { square } from '../test/geo';
-import { addExisting, removeExisting, setPublic, updateExistingGeometry } from './edit';
+import { createStore } from '../state/store';
+import { addExisting, relocatedPaths, removeExisting, setPublic, updateExistingGeometry } from './edit';
 
 test('setPublic markiert OSM-Weg als bearbeitet', () => {
   const p = setPublic(projWith(osmPath), osmPath.properties.id, false);
@@ -23,4 +24,33 @@ test('Nutzerobjekt löschen entfernt es; Geometrie ändern markiert OSM als bear
   const p = updateExistingGeometry(projWith(osmPath), osmPath.properties.id, { type: 'LineString', coordinates: [[0, 0], [1, 1]] });
   expect(p.existing[0].geometry).toMatchObject({ coordinates: [[0, 0], [1, 1]] });
   expect(p.existing[0].properties.tags).toMatchObject({ 'ogm:edited': 'yes' });
+});
+
+const line2 = { type: 'LineString', coordinates: [[13, 52], [13.002, 52]] } as GeoJSON.Geometry;
+test('OSM-Weg bearbeiten → relocated', () => {
+  const p = updateExistingGeometry(projWith(osmPath), osmPath.properties.id, line2);
+  expect(p.existing[0].properties.relocated).toBe(true);
+});
+test('Nutzer-Weg bearbeiten → nicht relocated', () => {
+  const p0 = addExisting(newProject(), line2, 'path');
+  const p = updateExistingGeometry(p0, p0.existing[0].properties.id, line2);
+  expect(p.existing[0].properties.relocated).toBeUndefined();
+});
+test('OSM-Gebäude bearbeiten → nicht relocated', () => {
+  expect(updateExistingGeometry(projWith(osmHouseOld), osmHouseOld.properties.id, osmHouseOld.geometry).existing[0].properties.relocated).toBeUndefined();
+});
+test('Undo nimmt relocated zurück', () => {
+  const s = createStore(projWith(osmPath));
+  s.set((p) => updateExistingGeometry(p, osmPath.properties.id, line2));
+  expect(relocatedPaths(s.get())).toHaveLength(1);
+  s.undo();
+  expect(relocatedPaths(s.get())).toHaveLength(0);
+});
+test('relocatedPaths liefert Länge in m, ignoriert gelöschte', () => {
+  const p = updateExistingGeometry(projWith(osmPath), osmPath.properties.id, line2);
+  const [r] = relocatedPaths(p);
+  expect(r.id).toBe(osmPath.properties.id);
+  expect(r.lengthM).toBeGreaterThan(130);
+  expect(r.lengthM).toBeLessThan(140);
+  expect(relocatedPaths(removeExisting(p, osmPath.properties.id))).toEqual([]);
 });

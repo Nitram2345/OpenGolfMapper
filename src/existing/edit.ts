@@ -1,3 +1,4 @@
+import { distM, type LngLat } from '../geo/metric';
 import type { ExistingFeature, ExistingKind, Project } from '../project/model';
 
 const touch = (p: Project, existing: ExistingFeature[]): Project => ({ ...p, existing, updatedAt: new Date().toISOString() });
@@ -17,4 +18,13 @@ export const setPublic = (p: Project, id: string, isPublic: boolean): Project =>
   change(p, id, (f) => ({ ...f, properties: { ...edited(f), public: isPublic } }));
 
 export const updateExistingGeometry = (p: Project, id: string, geometry: GeoJSON.Geometry): Project =>
-  change(p, id, (f) => ({ ...f, geometry, properties: edited(f) }));
+  change(p, id, (f) => ({ ...f, geometry, properties: { ...edited(f), ...(f.properties.source === 'osm' && f.properties.kind === 'path' ? { relocated: true } : {}) } }));
+
+const lineLen = (c: LngLat[]) => c.slice(1).reduce((s, q, i) => s + distM(c[i], q), 0);
+/** Edited OSM paths ("verlegt") with their current length. */
+export const relocatedPaths = (p: Project): { id: string; lengthM: number }[] =>
+  p.existing.filter((f) => f.properties.relocated && !f.properties.deleted).map((f) => {
+    const g = f.geometry;
+    const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+    return { id: f.properties.id, lengthM: lines.reduce((s, l) => s + lineLen(l as LngLat[]), 0) };
+  });

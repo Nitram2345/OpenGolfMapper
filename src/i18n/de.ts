@@ -80,6 +80,7 @@ export const de = {
   sourceOsm: 'Quelle: OpenStreetMap',
   sourceUser: 'Quelle: eigene Eingabe',
   pathPublic: 'öffentlich',
+  pathRelocated: 'verlegt',
   editShape: 'Form ändern',
   addTitle: 'Hinzufügen',
   addingPoint: 'Auf die Karte tippen – jeder Tipp setzt eins. Werkzeug bleibt aktiv.',

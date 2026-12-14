@@ -10,7 +10,7 @@ import { addExisting, removeExisting, setPublic, updateExistingGeometry } from '
 
 const HIT_PX = 20; // touch-friendly hit radius
 type Shape = 'point' | 'line' | 'polygon';
-type Feat = GeoJSON.Feature<GeoJSON.Geometry, { id: string; kind: string; source?: string; public?: boolean }>;
+type Feat = GeoJSON.Feature<GeoJSON.Geometry, { id: string; kind: string; source?: string; public?: boolean; relocated?: boolean }>;
 /** What the tool edits: Bestand (project.existing) or Anlagen (project.facilities). */
 export interface EditCfg {
   kinds: [string, Shape][]; label: (kind: string) => string; features: (p: Project) => Feat[];
@@ -104,6 +104,7 @@ export function createEditTool(store: Store<Project>, shell: Shell, draw: DrawCo
     const props = f?.properties;
     el.innerHTML = `${props ? `<section><b>${cfg.existing ? t(`kind_${props.kind}` as 'kind_tree') : cfg.label(props.kind)}</b>
         ${cfg.existing ? `<small>${t(props.source === 'osm' ? 'sourceOsm' : 'sourceUser')}</small>` : ''}
+        ${props.relocated ? `<small>${t('pathRelocated')}</small>` : ''}
         ${props.kind === 'path' ? `<label><input type="checkbox" data-a="pub" ${props.public ? 'checked' : ''}> ${t('pathPublic')}</label>` : ''}
         <button data-a="del">${t('siteDelete')}</button>
         <button data-a="shape">${t('editShape')}</button></section>` : `<p>${t('selectHint')}</p>`}

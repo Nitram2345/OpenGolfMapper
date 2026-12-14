@@ -14,7 +14,8 @@ const baseOk = (f: any) =>
   f?.type === 'Feature' && typeof f.properties?.id === 'string' && ID_RE.test(f.properties.id) && coordsOk(f.geometry?.coordinates);
 const siteOk = (f: any) => baseOk(f) && f.geometry.type === 'Polygon' && f.geometry.coordinates.every((r: unknown[]) => r.length >= 4);
 const existingOk = (f: any) =>
-  baseOk(f) && GEOMS.includes(f.geometry.type) && KINDS.includes(f.properties.kind) && (f.properties.source === 'osm' || f.properties.source === 'user');
+  baseOk(f) && GEOMS.includes(f.geometry.type) && KINDS.includes(f.properties.kind) && (f.properties.source === 'osm' || f.properties.source === 'user')
+  && (f.properties.relocated === undefined || typeof f.properties.relocated === 'boolean');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pointOk = (c: any) => Array.isArray(c) && c.length === 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;

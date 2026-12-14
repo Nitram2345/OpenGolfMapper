@@ -13,8 +13,9 @@ const facColor = (): maplibregl.ExpressionSpecification =>
   ['match', ['get', 'kind'], ...Object.entries(FAC_COLOR).flat(), '#000000'] as unknown as maplibregl.ExpressionSpecification;
 const byKind = (): maplibregl.ExpressionSpecification =>
   ['match', ['get', 'kind'], ...Object.entries(COLOR).flat(), '#000000'] as unknown as maplibregl.ExpressionSpecification;
-// dashed: hedge, blocked, non-public path
+// dashed: hedge, blocked, relocated, non-public path
 const DASHED: maplibregl.ExpressionSpecification = ['any', ['in', ['get', 'kind'], ['literal', ['hedge', 'blocked']]],
+  ['==', ['get', 'relocated'], true],
   ['all', ['==', ['get', 'kind'], 'path'], ['!=', ['get', 'public'], true]]];
 
 const empty = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [] });
@@ -58,7 +59,8 @@ export function renderProject(map: maplibregl.Map, p: Project): void {
   map.addLayer({ id: 'ogm-existing-line', type: 'line', source: 'ogm-existing', filter: solid,
     paint: { 'line-color': byKind(), 'line-width': ['case', ['==', ['get', 'public'], true], 4, 2] } });
   map.addLayer({ id: 'ogm-existing-dashed', type: 'line', source: 'ogm-existing', filter: DASHED,
-    paint: { 'line-color': byKind(), 'line-width': 2, 'line-dasharray': [3, 2] } });
+    paint: { 'line-color': ['case', ['==', ['get', 'relocated'], true], '#e67e22', byKind()],
+      'line-width': ['case', ['==', ['get', 'public'], true], 4, 2], 'line-dasharray': [3, 2] } });
   map.addLayer({ id: 'ogm-existing-point', type: 'circle', source: 'ogm-existing', filter: ['==', ['geometry-type'], 'Point'],
     paint: { 'circle-color': byKind(), 'circle-radius': 4 } });
   const fac = (id: string, type: 'fill' | 'line' | 'circle' | 'symbol', filter: maplibregl.FilterSpecification, paint: object, layout: object = {}) =>

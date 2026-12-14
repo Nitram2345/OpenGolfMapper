@@ -4,7 +4,7 @@ import type { Hole } from '../holes/model';
 export type ExistingKind = 'building' | 'water' | 'ditch' | 'path' | 'tree' | 'tree_row'
   | 'hedge' | 'forest' | 'sand' | 'power_line' | 'power_mast' | 'blocked';
 export interface ExistingProps { id: string; kind: ExistingKind; source: 'osm' | 'user';
-  public?: boolean; osmId?: string; tags?: Record<string, string>; widthM?: number; deleted?: boolean }
+  public?: boolean; osmId?: string; tags?: Record<string, string>; widthM?: number; deleted?: boolean; relocated?: boolean }
 export type ExistingFeature = GeoJSON.Feature<GeoJSON.Geometry, ExistingProps>;
 export const FACILITY_SHAPE = { wc: 'Point', shelter: 'Point', clubhouse: 'Polygon', parking: 'Polygon', range: 'Polygon',
   putting: 'Polygon', chipping: 'Polygon', golfpath: 'LineString' } as const;
