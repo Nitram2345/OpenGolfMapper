@@ -1,4 +1,4 @@
-import { distToPolygonM, localFrame, type LngLat } from '../geo/metric';
+import { distToPolygonM, inRing, localFrame, type LngLat } from '../geo/metric';
 import { landingZone, lengthM, teePoints } from '../holes/geometry';
 import type { Hole } from '../holes/model';
 import type { ExistingFeature, ExistingKind, Project } from '../project/model';
@@ -41,14 +41,7 @@ function close([a, b]: Seg, [c, d]: Seg) {
   for (const q of [c, d]) { const r = ptSeg(q, a, b); o.push({ d: r.d, p: r.q, q }); }
   return o.reduce((m, x) => (x.d < m.d ? x : m));
 }
-const inside = (p: P, rings: P[][]) => {
-  let in_ = false;
-  for (const ring of rings) for (let i = 1; i < ring.length; i++) {
-    const [x1, y1] = ring[i - 1], [x2_, y2] = ring[i];
-    if ((y1 > p[1]) !== (y2 > p[1]) && p[0] < x1 + ((p[1] - y1) / (y2 - y1)) * (x2_ - x1)) in_ = !in_;
-  }
-  return in_;
-};
+const inside = (p: P, rings: P[][]) => rings.reduce((a, r) => a !== inRing(p, r), false);
 function min2(A: Seg[], B: Seg[]) {
   let best = { d: Infinity, p: A[0][0], q: A[0][0] };
   for (const s of A) for (const t of B) { const c = close(s, t); if (c.d < best.d) best = c; }
@@ -200,7 +193,7 @@ export function checkHoles(p: Project): Finding[] {
       let lim = ruleValue(p, 'C1', 'minM');
       // B15: near the clubhouse parallel holes may be closer
       const rad = ruleValue(p, 'B15', 'radiusM');
-      if (clubs.length && c1.d < lim && nearClub(c1.p) <= rad && nearClub(c1.q) <= rad) lim = ruleValue(p, 'B15', 'minM');
+      if (clubs.length && c1.d < lim && nearClub(c1.p) <= rad && nearClub(c1.q) <= rad) lim = Math.min(lim, ruleValue(p, 'B15', 'minM'));
       if (c1.d < lim) add('C1', pair, [a.h, b.h], c1.p, { ist: Math.round(c1.d), soll: lim });
     }
     const l2 = ruleValue(p, 'C2', 'minM');

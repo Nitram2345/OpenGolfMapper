@@ -1,4 +1,4 @@
-import { distM, distToPolygonM, localFrame, type LngLat } from '../geo/metric';
+import { distM, distToPolygonM, inRing, localFrame, type LngLat } from '../geo/metric';
 import type { Hole } from '../holes/model';
 import type { Facility, FacilityKind, Project } from '../project/model';
 import { findingKey, type Finding } from './findings';
@@ -51,15 +51,6 @@ function gapLines(a: P[], b: P[]): { d: number; p: P } {
   return best;
 }
 
-const inRing = (q: P, r: P[]) => {
-  let in_ = false;
-  for (let i = 1; i < r.length; i++) {
-    const [x1, y1] = r[i - 1], [x2, y2] = r[i];
-    if ((y1 > q[1]) !== (y2 > q[1]) && q[0] < x1 + ((q[1] - y1) / (y2 - y1)) * (x2 - x1)) in_ = !in_;
-  }
-  return in_;
-};
-
 export function checkClub(p: Project): Finding[] {
   const clubs = polys(p, 'clubhouse'), ranges = polys(p, 'range');
   if (!clubs.length && !ranges.length) return [];
@@ -88,15 +79,15 @@ export function checkClub(p: Project): Finding[] {
     const c8 = ruleValue(p, 'C8', 'maxM'), byNr = (n: number) => holes.find((h) => h.number === n);
     for (let k = 0; k < Math.floor(holes.length / 9); k++) {
       const a = byNr(9 * k + 1), z = byNr(9 * k + 9);
-      if (a && k > 0) { const d = distToPolygonM(a.tee, ring(club)); if (d > c8) add('C8', [a.id, club.properties.id], [a], a.tee, d, c8, '', { m: a.number }); }
-      if (z) { const d = Math.max(0, distToPolygonM(z.green, ring(club)) - GREEN_R); if (d > c8) add('C8', [z.id, club.properties.id], [z], z.green, d, c8, 'End', { m: z.number }); }
+      if (a && k > 0) { const d = distToPolygonM(a.tee, ring(club)); if (d > c8) add('C8', [a.id, club.properties.id], [a], a.tee, d, c8, '', { n: k + 1, m: a.number }); }
+      if (z) { const d = Math.max(0, distToPolygonM(z.green, ring(club)) - GREEN_R); if (d > c8) add('C8', [z.id, club.properties.id], [z], z.green, d, c8, 'End', { n: k + 1, m: z.number }); }
     }
   }
 
   // B6 / C7: range area vs play lines and public paths
   if (range) {
     const f = localFrame(ring(range)[0]), rm = ring(range).map(f.toM), id = range.properties.id;
-    const gap = (line: LngLat[]) => { const l = line.map(f.toM); return l.some((q) => inRing(q, rm)) ? { d: 0, p: l[0] } : gapLines(l, rm); };
+    const gap = (line: LngLat[]) => { const l = line.map(f.toM), v = l.find((q) => inRing(q, rm)); return v ? { d: 0, p: v } : gapLines(l, rm); };
     const b6 = ruleValue(p, 'B6', 'minM');
     for (const h of holes) {
       const g = gap([h.tee, ...h.bends, h.green]);

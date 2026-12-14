@@ -27,18 +27,22 @@ test('distToPolygonM: innen 0, außen Randabstand', () => {
 test('B7: Tee 1 90 m vom Clubhaus → gelb, 120 m → B5 rot statt B7', () => {
   const h = holeAt(T, 0, 4);
   const a = checkClub(withF(projWithHoles([h]), clubEast(90)));
-  expect(a.map((x) => [x.ruleId, x.severity])).toEqual([['B7', 'warn']]);
+  expect(a.map((x) => [x.ruleId, x.severity, x.messageKey])).toEqual([['B7', 'warn', 'ruleB7Msg']]);
   const b = checkClub(withF(projWithHoles([h]), clubEast(120)));
-  expect(b.map((x) => [x.ruleId, x.severity])).toEqual([['B5', 'hard']]);
+  expect(b.map((x) => [x.ruleId, x.severity, x.messageKey])).toEqual([['B5', 'hard', 'ruleB5Msg']]);
   expect(checkClub(withF(projWithHoles([h]), clubEast(70)))).toEqual([]);
 });
 test('C8: 18 Löcher, Grün 9 150 m vom Clubhaus → Hinweis Schleife 1 Ende', () => {
-  const hs = Array.from({ length: 18 }, () => holeAt(T, 0, 4)); // greens 170 m north of T
+  const hs = Array.from({ length: 18 }, (_, i) => holeAt(i === 9 ? destination(T, 0, 300) : T, 0, 4)); // greens 170 m north of T
   const p = withF(projWithHoles(hs), clubAt(T)); // Tee 1 inside clubhouse; greens ~160 m from the edge
   const c8 = checkClub(p).filter((x) => x.ruleId === 'C8');
   expect(c8.map((x) => x.messageKey)).toContain('ruleC8EndMsg');
   expect(c8.find((x) => x.vars.m === 9)).toBeTruthy(); expect(c8.find((x) => x.vars.m === 18)).toBeTruthy();
   expect(c8.some((x) => x.messageKey === 'ruleC8Msg' && x.vars.m === 1)).toBe(false); // Tee 1 is B7's
+  expect(c8.find((x) => x.messageKey === 'ruleC8Msg')).toMatchObject({ vars: { n: 2, m: 10 } }); // loop 2 start, hole 10 tee
+  expect(c8.find((x) => x.vars.m === 9)!.vars.n).toBe(1); expect(c8.find((x) => x.vars.m === 18)!.vars.n).toBe(2);
+  const h36 = checkClub(withF(projWithHoles(Array.from({ length: 36 }, () => holeAt(T, 0, 4))), clubAt(T))).filter((x) => x.messageKey === 'ruleC8EndMsg');
+  expect(h36.map((x) => [x.vars.n, x.vars.m])).toEqual([[1, 9], [2, 18], [3, 27], [4, 36]]);
   const near = projWithHoles([holeAt(T, 0, 4)]);
   expect(checkClub(withF({ ...near, holes: [{ ...near.holes![0], green: destination(T, 0, 60) }] }, clubAt(T))).filter((x) => x.ruleId === 'C8')).toEqual([]);
 });
@@ -81,6 +85,7 @@ test('rangeTee: Mitte der kurzen Seite zum Clubhaus hin', () => {
 test('B5: Range-Abschlag zu weit vom Clubhaus → hart, B7 für Paar entfällt', () => {
   const h = holeAt(T, 0, 4);
   const f = checkClub(withF(projWithHoles([h]), clubAt(T), rangeRect(destination(T, 90, 300), 0, 260, 70)));
-  expect(f.filter((x) => x.ruleId === 'B5').length).toBeGreaterThan(0);
+  expect(f.every((x) => x.ruleId === 'B5' && x.severity === 'hard')).toBe(true);
+  expect(f.map((x) => x.messageKey).sort()).toEqual(['ruleB5ClubRangeMsg', 'ruleB5RangeTeeMsg']);
   expect(f.filter((x) => x.ruleId === 'B7' && x.messageKey === 'ruleB7RangeMsg')).toEqual([]);
 });

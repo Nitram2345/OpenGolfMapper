@@ -42,10 +42,15 @@ export function distToLineM(p: LngLat, line: LngLat[]): number {
 /** Distance from p to a polygon ring (metres); 0 inside. */
 export function distToPolygonM(p: LngLat, ring: LngLat[]): number {
   const q = ring.map(localFrame(p).toM);
+  return inRing([0, 0], q) ? 0 : distToLineM(p, ring);
+}
+
+/** Ray-casting point-in-ring test (any planar frame). */
+export function inRing(q: [number, number], ring: [number, number][]): boolean {
   let in_ = false;
-  for (let i = 1; i < q.length; i++) {
-    const [x1, y1] = q[i - 1], [x2, y2] = q[i];
-    if ((y1 > 0) !== (y2 > 0) && 0 < x1 + ((0 - y1) / (y2 - y1)) * (x2 - x1)) in_ = !in_;
+  for (let i = 1; i < ring.length; i++) {
+    const [x1, y1] = ring[i - 1], [x2, y2] = ring[i];
+    if ((y1 > q[1]) !== (y2 > q[1]) && q[0] < x1 + ((q[1] - y1) / (y2 - y1)) * (x2 - x1)) in_ = !in_;
   }
-  return in_ ? 0 : distToLineM(p, ring);
+  return in_;
 }
