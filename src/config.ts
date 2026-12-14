@@ -76,7 +76,6 @@ export const SCORE = {
   sigDecay: 2,
   penaltyYellow: 5, penaltyRed: 10, penaltyIgnored: 2,
   roundSlotPoints: 3,
-  loopsOf: 9,
 };
 
 /** Gelände-Check / site check */
