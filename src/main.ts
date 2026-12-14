@@ -149,4 +149,3 @@ loadLastProject().then(
   () => shell.setWarning(t('autosaveUnavailable')),
 );
 wideMq.addEventListener('change', () => { if (!wideMq.matches && (shell.activeTool() === 'score' || shell.activeTool() === 'scorecard')) selectTool('pan'); setSettingsPanel(wideMq.matches && shell.activeTool() === 'pan'); });
-

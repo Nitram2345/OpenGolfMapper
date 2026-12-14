@@ -4,7 +4,9 @@ import { newProject } from '../project/model';
 import { validateProject } from '../project/file';
 import { lengthM, teePoints } from './geometry';
 import { setPar, type Hole, type Par } from './model';
-import { cardRows, strokeIndex, teeLengths } from './scorecard';
+import { bendDeg, cardRows, strokeIndex, teeLengths } from './scorecard';
+import { teeLines } from './holeLayers';
+import { applyDrag } from './holeTool';
 
 const O: LngLat = [13.1, 52.37];
 const mk = (number: number, par: Par = 4, lenM?: number): Hole => {
@@ -75,5 +77,32 @@ describe('tees', () => {
     const h = mk(1, 4), raw = { schema: 1, id: 'p', name: 'x', site: [], existing: [], holes: [{ ...h, tees: { yellow: [200, 0], red: [13.1, 52.4] } }] };
     expect(validateProject(raw).holes![0].tees).toEqual({ red: [13.1, 52.4] });
     expect(validateProject({ ...raw, holes: [{ ...h, tees: { yellow: [NaN, 0] } }] }).holes![0].tees).toBeUndefined();
+  });
+});
+
+describe('review follow-ups', () => {
+  test('bendDeg wraps around 350 → 10 = 20°', () => {
+    const tee: LngLat = [13.1, 52.37], b = destination(tee, 350, 200);
+    expect(bendDeg({ ...mk(1, 4), tee, bends: [b], green: destination(b, 10, 150) })).toBeCloseTo(20, 0);
+  });
+  test('ties are broken by hole number; 9 holes ordered by difficulty', () => {
+    const same = holes(9).map((h) => ({ ...h, tee: O, bends: [destination(O, 90, 220)], green: destination(O, 90, 360) })), si = strokeIndex(same);
+    expect(same.map((h) => si[h.id])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const hs = holes(9, (i) => (i === 5 ? 50 : 0)), s2 = strokeIndex(hs);
+    expect(s2[hs[4].id]).toBe(1); expect(s2[hs[0].id]).toBe(2);
+  });
+  test('trailing chunk with 1 hole gets no subtotal', () => {
+    expect(cardRows(proj(holes(10))).filter((r) => r.kind === 'sub').map((r) => r.label)).toEqual(['1–9']);
+  });
+  test('teeLines only for tees > 3 m off the play line', () => {
+    const h = mk(1, 4);
+    expect(teeLines(h)).toHaveLength(0);
+    const off = teeLines({ ...h, tees: { yellow: destination(h.tee, 90, 30), red: destination(h.tee, 0, 20) } });
+    expect(off).toHaveLength(1); expect(off[0].properties!.color).toBe('#e53935');
+  });
+  test('applyDrag yellow/red sets custom tee', () => {
+    const h = mk(1, 4);
+    expect(applyDrag(h, 'yellow', 0, [1, 2]).tees).toEqual({ yellow: [1, 2] });
+    expect(applyDrag({ ...h, tees: { yellow: [1, 2] } }, 'red', 0, [3, 4]).tees).toEqual({ yellow: [1, 2], red: [3, 4] });
   });
 });

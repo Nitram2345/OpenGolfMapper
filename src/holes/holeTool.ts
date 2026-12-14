@@ -66,6 +66,13 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   };
   const hit = (x: number, y: number, layers: string[]) =>
     map.queryRenderedFeatures([[x - HIT_PX, y - HIT_PX], [x + HIT_PX, y + HIT_PX]], { layers: layers.filter((l) => map.getLayer(l)) })[0];
+  // overlapping handles (e.g. tees at low zoom): take the one closest to the press
+  const nearest = (x: number, y: number) => {
+    const l = 'ogm-holes-handles';
+    if (!map.getLayer(l)) return undefined;
+    const d = (f: GeoJSON.Feature) => { const q = map.project((f.geometry as GeoJSON.Point).coordinates as [number, number]); return Math.hypot(q.x - x, q.y - y); };
+    return map.queryRenderedFeatures([[x - HIT_PX, y - HIT_PX], [x + HIT_PX, y + HIT_PX]], { layers: [l] }).sort((a, b) => d(a) - d(b))[0];
+  };
   const ll = (x: number, y: number): LngLat => { const c = map.unproject([x, y]); return [c.lng, c.lat]; };
   const lens = (g: Gesture, x: number, y: number) => (g.kind === 'handle' ? { x: x + g.ox, y: y + g.oy } : { x, y });
   const previewTo = (g: Extract<Gesture, { kind: 'place' }>, x: number, y: number) => {
@@ -101,7 +108,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     if (panDown(e)) return;
     if (!e.isPrimary || e.button > 0) { if (gesture) cancel(); return; } // 2nd finger: leave to map gestures
     const [x, y] = pt(e);
-    const handle = selected ? hit(x, y, ['ogm-holes-handles']) : undefined;
+    const handle = selected ? nearest(x, y) : undefined;
     if (handle) {
       const [hx, hy] = (handle.geometry as GeoJSON.Point).coordinates;
       const hp = map.project([hx, hy]);

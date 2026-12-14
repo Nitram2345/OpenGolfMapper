@@ -15,7 +15,7 @@ export function createScorecardUi(store: Store<Project>, shell: Shell): { setPan
   let panelOn = false, timer: ReturnType<typeof setTimeout> | undefined, last = '';
   const view = (rows: ReturnType<typeof cardRows>): HTMLElement => {
     const root = el('div', '', { className: 'scorecard' }), wrap = el('div', '', { className: 'wrap' }), table = el('table'), head = el('tr');
-    head.append(...['cardHole', 'Par', 'cardWhite', 'cardYellow', 'cardRed', 'Hcp'].map((k) => el('th', k === 'Par' || k === 'Hcp' ? k : t(k as 'cardHole'))));
+    head.append(...(['cardHole', 'cardPar', 'cardWhite', 'cardYellow', 'cardRed', 'cardHcp'] as const).map((k) => el('th', t(k))));
     table.append(head);
     for (const r of rows) {
       const tr = el('tr', '', { className: r.kind }), first = el('td', r.label);

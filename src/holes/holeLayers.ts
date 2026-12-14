@@ -6,7 +6,8 @@ import type { Hole } from './model';
 
 const TEE_COLORS = ['#ffffff', '#ffeb3b', '#e53935'];
 /** Dashed line from a yellow/red tee that is off the play line to its target (first bend, else green). */
-function teeLines(h: Hole): GeoJSON.Feature[] {
+/** ponytail: target = first bend (landing zone) else green; straight-line approximation of the route. */
+export function teeLines(h: Hole): GeoJSON.Feature[] {
   const line = playLine(h).coordinates as [number, number][], target = h.bends[0] ?? h.green;
   return teePoints(h).flatMap((q, i) => (i && distToLineM(q, line) > SCORECARD.teeOffLineM
     ? [feat({ type: 'LineString', coordinates: [q, target] }, { color: TEE_COLORS[i] })] : []));

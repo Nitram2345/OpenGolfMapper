@@ -6,7 +6,7 @@ import { lengthM, teePoints } from './geometry';
 import type { Hole } from './model';
 
 /** Sum of absolute direction changes at the bends (degrees). */
-function bendDeg(h: Hole): number {
+export function bendDeg(h: Hole): number {
   const p = [h.tee, ...h.bends, h.green];
   let s = 0;
   for (let i = 1; i + 1 < p.length; i++) {
@@ -33,7 +33,8 @@ export function strokeIndex(holes: Hole[]): Record<string, number> {
   return out;
 }
 
-/** Length per tee: tee → first bend (or green) + rest of the play line. */
+/** Length per tee: tee → first bend (landing zone) or green, plus the rest of the play line (straight-line approximation). */
+
 export function teeLengths(h: Hole): { white: number; yellow: number; red: number } {
   const target = h.bends[0] ?? h.green, rest = lengthM(h) - distM(h.tee, target);
   const [white, yellow, red] = teePoints(h).map((q) => distM(q, target) + rest);
@@ -54,7 +55,7 @@ export function cardRows(p: Project): CardRow[] {
   for (let i = 0; i < holeRows.length; i += 9) {
     const chunk = holeRows.slice(i, i + 9);
     rows.push(...chunk);
-    if (holeRows.length > 9) rows.push(sum(chunk, 'sub', holeRows.length === 18 ? t(i === 0 ? 'cardOut' : 'cardIn') : `${i + 1}–${i + chunk.length}`));
+    if (holeRows.length > 9 && chunk.length >= 2) rows.push(sum(chunk, 'sub', holeRows.length === 18 ? t(i === 0 ? 'cardOut' : 'cardIn') : `${i + 1}–${i + chunk.length}`));
   }
   if (holeRows.length) rows.push(sum(holeRows, 'total', t('cardTotal')));
   return rows;
