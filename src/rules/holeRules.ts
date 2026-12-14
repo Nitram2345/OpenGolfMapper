@@ -5,29 +5,29 @@ import type { ExistingFeature, ExistingKind, Project } from '../project/model';
 import { findingKey, type Finding } from './findings';
 import { RULES, ruleValue } from './table';
 
-type P = [number, number];
-type Seg = [P, P];
+export type P = [number, number];
+export type Seg = [P, P];
 interface Zone { segs: Seg[]; r: number }
-interface Obj { id: string; kind: ExistingKind; pub: boolean; widthM?: number; segs: Seg[]; rings: P[][]; box: number[] }
+export interface Obj { id: string; kind: ExistingKind; pub: boolean; widthM?: number; segs: Seg[]; rings: P[][]; box: number[] }
 type ZoneName = 'tee' | 'green' | 'landing' | 'line';
 interface H { h: Hole; segs: Seg[]; len: number; box: number[]; z: Record<ZoneName, Zone> }
 
-const GREEN_R = 15; // ponytail: green as circle of rx (conservative); exact ellipse not worth it
+export const GREEN_R = 15; // ponytail: green as circle of rx (conservative); exact ellipse not worth it
 const STEP_M = 10;
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]];
 const x2 = (a: P, b: P) => a[0] * b[1] - a[1] * b[0];
-const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-const segLen = ([a, b]: Seg) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-const segsOf = (pts: P[]): Seg[] => (pts.length < 2 ? [[pts[0], pts[0]]] : pts.slice(1).map((q, i) => [pts[i], q] as Seg));
+export const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+export const segLen = ([a, b]: Seg) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+export const segsOf = (pts: P[]): Seg[] => (pts.length < 2 ? [[pts[0], pts[0]]] : pts.slice(1).map((q, i) => [pts[i], q] as Seg));
 
-function ptSeg(p: P, a: P, b: P) {
+export function ptSeg(p: P, a: P, b: P) {
   const d = sub(b, a), l = d[0] * d[0] + d[1] * d[1];
   const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l)) : 0;
   const q = lerp(a, b, t);
   return { d: Math.hypot(p[0] - q[0], p[1] - q[1]), q };
 }
 /** Parameter t on a-b where it meets c-d, else null. */
-function hit(a: P, b: P, c: P, d: P): number | null {
+export function hit(a: P, b: P, c: P, d: P): number | null {
   const r = sub(b, a), s = sub(d, c), den = x2(r, s);
   if (!den) return null;
   const q = sub(c, a), t = x2(q, s) / den, u = x2(q, r) / den;
@@ -41,8 +41,8 @@ function close([a, b]: Seg, [c, d]: Seg) {
   for (const q of [c, d]) { const r = ptSeg(q, a, b); o.push({ d: r.d, p: r.q, q }); }
   return o.reduce((m, x) => (x.d < m.d ? x : m));
 }
-const inside = (p: P, rings: P[][]) => rings.reduce((a, r) => a !== inRing(p, r), false);
-function min2(A: Seg[], B: Seg[]) {
+export const inside = (p: P, rings: P[][]) => rings.reduce((a, r) => a !== inRing(p, r), false);
+export function min2(A: Seg[], B: Seg[]) {
   let best = { d: Infinity, p: A[0][0], q: A[0][0] };
   for (const s of A) for (const t of B) { const c = close(s, t); if (c.d < best.d) best = c; }
   return best;
@@ -65,11 +65,11 @@ const samples = (segs: Seg[]): P[] => segs.flatMap(([a, b]) => {
   const n = Math.max(1, Math.ceil(segLen([a, b]) / STEP_M));
   return Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n));
 });
-const boxOf = (pts: P[]) => [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])),
+export const boxOf = (pts: P[]) => [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])),
   Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))];
-const near = (a: number[], b: number[], m: number) => a[0] - m <= b[2] && b[0] - m <= a[2] && a[1] - m <= b[3] && b[1] - m <= a[3];
+export const near = (a: number[], b: number[], m: number) => a[0] - m <= b[2] && b[0] - m <= a[2] && a[1] - m <= b[3] && b[1] - m <= a[3];
 
-function toObj(f: ExistingFeature, toM: (p: LngLat) => P): Obj | null {
+export function toObj(f: ExistingFeature, toM: (p: LngLat) => P): Obj | null {
   const g = f.geometry, m = (c: number[]) => toM(c as LngLat);
   let lines: P[][] = [], rings: P[][] = [];
   if (g.type === 'Point') lines = [[m(g.coordinates)]];

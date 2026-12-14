@@ -1,4 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
+import { DETECTORS, detectHole } from '../features/detect';
 import { t } from '../i18n/de';
 import { bearingDeg } from '../geo/metric';
 import type { Project } from '../project/model';
@@ -41,7 +42,14 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     const sig = btn(t('holeSignature'), () => edit(h.id, (x) => ({ ...x, signature: !x.signature })), !!h.signature);
     const num = (dir: -1 | 1) => () =>
       store.set((p) => ({ ...p, holes: moveHoleNumber(p.holes ?? [], h.id, dir), updatedAt: new Date().toISOString() }));
-    el.append(title, pars, name, sig,
+    const feats = detectHole(store.get(), h), chips = document.createElement('div');
+    for (const id of feats) {
+      const c = document.createElement('span');
+      c.textContent = `✨ ${t(DETECTORS.find((d) => d.id === id)!.labelKey as 'featClearing')}`;
+      chips.append(c);
+    }
+    if (feats.length && !h.signature) { const hint = document.createElement('p'); hint.textContent = t('featCandidate'); chips.append(hint); }
+    el.append(title, chips, pars, name, sig,
       btn(t('holeBendAdd'), () => edit(h.id, addBend)),
       btn(t('holeBendRemove'), () => edit(h.id, (x) => (x.bends.length ? removeBend(x, x.bends.length - 1) : x))),
       btn(t('holeNumUp'), num(-1)), btn(t('holeNumDown'), num(1)),
