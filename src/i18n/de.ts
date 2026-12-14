@@ -151,6 +151,8 @@ export const de = {
   fac_putting: 'Putting-Green', fac_chipping: 'Chipping-Green', fac_golfpath: 'Golfweg',
   ruleLOOPTitle: 'Schleife: Länge und Par', ruleLOOPReason: 'Eine 9er-Schleife hat üblicherweise 2.900–3.100 m und Par 35–37.',
   ruleLOOPMsg: 'Schleife ab Loch {n}: {ist} m, Par {par}; üblich {soll}',
+  ruleLOOPLenMsg: 'Schleife ab Loch {n}: Länge {ist} m – üblich {lo}–{hi} m (Par {par} passt)',
+  ruleLOOPParMsg: 'Schleife ab Loch {n}: Par {par} – üblich Par {pl}–{ph} (Länge {ist} m passt)',
   ruleC10Title: 'Par-Mix der Schleife', ruleC10Reason: 'Je 9 Löcher: 2–3 Par 3, 4–5 Par 4, 1–3 Par 5.',
   ruleC10Msg: 'Schleife ab Loch {n}: {ist}, üblich {soll}',
   ruleC11Title: 'Abwechslung', ruleC11Reason: 'Keine zwei Par 3 hintereinander, höchstens 3 Bahnen nacheinander in ähnlicher Richtung (±30°).',

@@ -40,6 +40,12 @@ test('LOOP: 9 Löcher Par 33 → Hinweis mit ist 33, soll 35–37', () => {
   const f = find(p, 'LOOP');
   expect(f).toHaveLength(1); expect(f[0].vars.par).toBe(33); expect(f[0].vars.soll).toContain('35–37');
   expect(f[0].key).toBe('LOOP:loop1');
+  expect(f[0].messageKey).toBe(f[0].vars.ist as number >= 2900 && f[0].vars.ist as number <= 3100 ? 'ruleLOOPParMsg' : 'ruleLOOPMsg');
+});
+test('LOOP: Par 35 passt, Länge nicht → nur Längen-Meldung', () => {
+  const f = find(projWithHoles(course([4, 4, 3, 4, 5, 3, 4, 4, 4], (q) => (q === 3 ? 150 : q === 4 ? 300 : 450))), 'LOOP');
+  expect(f[0].vars.par).toBe(35);
+  expect(f[0].messageKey).toBe('ruleLOOPLenMsg');
 });
 test('unvollständige Schleife → keine LOOP/C10-Meldung', () => {
   const p = projWithHoles(course([4, 4, 3, 4, 4, 3, 4, 4]));

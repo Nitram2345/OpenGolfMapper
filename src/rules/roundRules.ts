@@ -56,7 +56,9 @@ export function checkRound(p: Project): Finding[] {
     const id = `loop${k + 1}`, at = l[0].tee, n = l[0].number;
     const len = Math.round(l.reduce((s, h) => s + lengthM(h), 0)), par = l.reduce((s, h) => s + h.par, 0);
     const lo = v('LOOP', 'minM'), hi = v('LOOP', 'maxM'), pl = v('LOOP', 'parMin'), ph = v('LOOP', 'parMax');
-    if (len < lo || len > hi || par < pl || par > ph) add('LOOP', [id], at, { n, ist: len, par, soll: `${lo}–${hi} m, Par ${pl}–${ph}` }, false, undefined, ids(l));
+    const badLen = len < lo || len > hi, badPar = par < pl || par > ph;
+    if (badLen || badPar) add('LOOP', [id], at, { n, ist: len, par, soll: `${lo}–${hi} m, Par ${pl}–${ph}`, lo, hi, pl, ph }, false,
+      badLen && badPar ? 'ruleLOOPMsg' : badLen ? 'ruleLOOPLenMsg' : 'ruleLOOPParMsg', ids(l));
     const c = ([3, 4, 5] as const).map((q) => l.filter((h) => h.par === q).length);
     if (([3, 4, 5] as const).some((q, i) => c[i] < v('C10', `p${q}Min`) || c[i] > v('C10', `p${q}Max`)))
       add('C10', [id], at, { n, ist: `${c[0]}×Par 3, ${c[1]}×Par 4, ${c[2]}×Par 5`, soll: '2–3 / 4–5 / 1–3' }, false, undefined, ids(l));
