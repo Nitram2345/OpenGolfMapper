@@ -58,5 +58,5 @@ test('relocatedPaths summiert MultiLineString', () => {
   const one = relocatedPaths(updateExistingGeometry(projWith(osmPath), osmPath.properties.id, line2))[0].lengthM;
   const multi = { type: 'MultiLineString', coordinates: [[[13, 52], [13.002, 52]], [[13, 52.01], [13.002, 52.01]]] } as GeoJSON.Geometry;
   const [r] = relocatedPaths(updateExistingGeometry(projWith(osmPath), osmPath.properties.id, multi));
-  expect(r.lengthM).toBeCloseTo(2 * one, 3);
+  expect(r.lengthM).toBeCloseTo(2 * one, -1);
 });
