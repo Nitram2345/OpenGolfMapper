@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { imagerySource, IMAGERY_PRESETS } from './imagery';
 
 test('esri ohne Schlüssel → null', () => {
@@ -13,4 +13,40 @@ test('none → null', () => expect(imagerySource({ imagery: 'none', esriKey: 'x'
 test('wms preset → bbox-Platzhalter', () => {
   const id = IMAGERY_PRESETS[0].id;
   expect(imagerySource({ imagery: `wms:${id}`, esriKey: '' })!.tiles[0]).toContain('{bbox-epsg-3857}');
+});
+
+import { applyImagery } from './imagery';
+import { loadSettings } from '../ui/settings';
+
+const fakeMap = () => {
+  const layers: any[] = [{ id: 'hillshade' }];
+  const m: any = {
+    layers, before: undefined as unknown,
+    getLayer: (id: string) => layers.find((l) => l.id === id),
+    getSource: () => undefined, removeLayer: () => {}, addSource: () => {},
+    getStyle: () => ({ layers }),
+    addLayer: (l: any, b: unknown) => { m.before = b; layers.push(l); },
+  };
+  return m;
+};
+test('applyImagery: opacity + vor hillshade', () => {
+  const m = fakeMap();
+  applyImagery(m, { imagery: 'wms:bb-dop', esriKey: '', imageryOn: true, imageryOpacity: 0.3 });
+  expect(m.layers[1].paint['raster-opacity']).toBe(0.3);
+  expect(m.before).toBe('hillshade');
+});
+test('applyImagery: aus → keine Ebene', () => {
+  const m = fakeMap();
+  applyImagery(m, { imagery: 'wms:bb-dop', esriKey: '', imageryOn: false, imageryOpacity: 0.3 });
+  expect(m.layers).toHaveLength(1);
+});
+test('loadSettings: Deckkraft clamp/default', () => {
+  let raw = '';
+  vi.stubGlobal('localStorage', { getItem: () => raw });
+  const set = (o: unknown) => (raw = JSON.stringify(o));
+  set({ imageryOpacity: 5 }); expect(loadSettings().imageryOpacity).toBe(1);
+  set({ imageryOpacity: -1 }); expect(loadSettings().imageryOpacity).toBe(0);
+  set({ imageryOpacity: 'x' }); expect(loadSettings().imageryOpacity).toBe(0.6);
+  set({ imagery: 'esri' }); expect(loadSettings()).toMatchObject({ imageryOpacity: 0.6, imageryOn: true, imagery: 'esri' });
+  set({ imageryOn: false }); expect(loadSettings().imageryOn).toBe(false);
 });

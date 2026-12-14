@@ -1,9 +1,9 @@
 import './styles.css';
 import { createMap } from './map/createMap';
-import { applyImagery } from './map/imagery';
+import { applyImagery, imagerySource } from './map/imagery';
 import { t } from './i18n/de';
 import { createShell } from './ui/shell';
-import { loadSettings, openSettings } from './ui/settings';
+import { loadSettings, openSettings, saveSettings } from './ui/settings';
 import { createStore } from './state/store';
 import { newProject, type Project } from './project/model';
 import { createAutosave, loadLastProject } from './project/storage';
@@ -48,6 +48,7 @@ let findings: ReturnType<typeof createFindingsUi> | undefined;
 const render = () => mapLoaded && renderProject(map, store.get());
 map.on('load', () => {
   applyImagery(map, loadSettings());
+  syncImagery();
   mapLoaded = true;
   render();
   findings?.refresh();
@@ -61,7 +62,22 @@ map.on('error', (e) => {
   lastErr.set(src, now);
   shell.toast(t('mapSourceError', { src }));
 });
-shell.onSettings(() => openSettings((s) => applyImagery(map, s)));
+const setOpacity = (v: number) => map.getLayer('imagery') && map.setPaintProperty('imagery', 'raster-opacity', v);
+const syncImagery = () => {
+  const s = loadSettings();
+  shell.setImagery(s.imageryOn && !!imagerySource(s), s.imageryOpacity);
+};
+const openSettingsDlg = () => openSettings((s) => (applyImagery(map, s), syncImagery()), (v) => (setOpacity(v), syncImagery()));
+shell.onSettings(openSettingsDlg);
+shell.onImageryOpacity((v) => (saveSettings({ ...loadSettings(), imageryOpacity: v }), setOpacity(v)));
+shell.onImageryToggle(() => {
+  const s = loadSettings();
+  if (!imagerySource(s)) return openSettingsDlg();
+  const next = { ...s, imageryOn: !s.imageryOn };
+  saveSettings(next);
+  applyImagery(map, next);
+  syncImagery();
+});
 
 const store = createStore<Project>(newProject());
 // a drag preview must not reach the undo/redo stacks

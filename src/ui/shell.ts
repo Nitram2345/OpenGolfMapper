@@ -12,6 +12,9 @@ export interface Shell {
   onUndo(cb: () => void): void;
   onRedo(cb: () => void): void;
   onSettings(cb: () => void): void;
+  onImageryToggle(cb: () => void): void;
+  onImageryOpacity(cb: (v: number) => void): void;
+  setImagery(on: boolean, opacity: number): void;
   setProjectName(n: string): void;
   onRename(cb: (n: string) => void): void;
   onNew(cb: () => void): void;
@@ -40,6 +43,10 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     <button id="findings-badge" class="badge" hidden></button>
     <div id="warning" class="warning" role="alert" hidden></div>
     <div id="map"></div>
+    <div class="img-ctl">
+      <button data-act="imagery" aria-label="${t('imageryToggle')}" title="${t('imageryToggle')}" aria-pressed="false">🛰</button>
+      <label class="img-op" hidden>${t('imageryOpacity')} <output></output><input type="range" min="0" max="100"></label>
+    </div>
     <nav class="toolbar">
       ${TOOLS.map(([id, icon, key]) => `<button data-tool="${id}" aria-label="${t(key)}"><span>${icon}</span><b>${t(key)}</b></button>`).join('')}
       <i class="sep"></i>
@@ -75,6 +82,10 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
   q('[data-act=menu]').onclick = () => menu.showModal();
   mBtn('close').onclick = () => menu.close();
   mBtn('import').onclick = () => fileI.click();
+  const imgB = q<HTMLButtonElement>('[data-act=imagery]');
+  const imgOp = q<HTMLElement>('.img-op');
+  const imgR = q<HTMLInputElement>('.img-op input');
+  const imgO = q<HTMLOutputElement>('.img-op output');
   let active: ToolId = 'pan';
   const badge = q<HTMLButtonElement>('#findings-badge');
   const fBtn = q<HTMLButtonElement>('[data-tool=findings]');
@@ -107,6 +118,15 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     },
     onUndo: (cb) => (undoB.onclick = cb),
     onRedo: (cb) => (redoB.onclick = cb),
+    onImageryToggle: (cb) => (imgB.onclick = cb),
+    onImageryOpacity: (cb) => (imgR.oninput = () => ((imgO.textContent = `${imgR.value} %`), cb(Number(imgR.value) / 100))),
+    setImagery(on, opacity) {
+      imgB.classList.toggle('active', on);
+      imgB.setAttribute('aria-pressed', String(on));
+      imgOp.hidden = !on;
+      imgR.value = String(Math.round(opacity * 100));
+      imgO.textContent = `${imgR.value} %`;
+    },
     onSettings: (cb) => (q('[data-act=settings]').onclick = cb),
     setProjectName: (n) => (nameI.value = n),
     onRename: (cb) => (nameI.onchange = () => cb(nameI.value.trim() || t('untitled'))),

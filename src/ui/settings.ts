@@ -5,16 +5,19 @@ export interface Settings {
   imagery: 'none' | 'esri' | `wms:${string}`;
   esriKey: string;
   overpassUrl: string;
+  imageryOpacity: number;
+  imageryOn: boolean;
 }
 
 const KEY = 'ogm.settings';
-const DEFAULTS: Settings = { imagery: 'none', esriKey: '', overpassUrl: '' };
+const DEFAULTS: Settings = { imagery: 'none', esriKey: '', overpassUrl: '', imageryOpacity: 0.6, imageryOn: true };
 
 export function loadSettings(): Settings {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
-    const str = (k: keyof Settings): any => (typeof o[k] === 'string' ? o[k] : DEFAULTS[k]);
-    return { imagery: str('imagery'), esriKey: str('esriKey'), overpassUrl: str('overpassUrl') };
+    const str = (k: 'imagery' | 'esriKey' | 'overpassUrl'): any => (typeof o[k] === 'string' ? o[k] : DEFAULTS[k]);
+    const op = typeof o.imageryOpacity === 'number' && Number.isFinite(o.imageryOpacity) ? Math.min(1, Math.max(0, o.imageryOpacity)) : DEFAULTS.imageryOpacity;
+    return { imagery: str('imagery'), esriKey: str('esriKey'), overpassUrl: str('overpassUrl'), imageryOpacity: op, imageryOn: o.imageryOn !== false };
   } catch {
     return { ...DEFAULTS };
   }
@@ -29,7 +32,7 @@ export function saveSettings(s: Settings): void {
 }
 
 /** Modal dialog; calls onChange after every change (already saved). */
-export function openSettings(onChange: (s: Settings) => void): void {
+export function openSettings(onChange: (s: Settings) => void, onOpacity: (v: number) => void): void {
   const s = loadSettings();
   const dlg = document.createElement('dialog');
   dlg.className = 'settings';
@@ -43,6 +46,7 @@ export function openSettings(onChange: (s: Settings) => void): void {
     <label>${t('imagerySource')}<select id="s-img">${opts
       .map(([v, n]) => `<option value="${v}">${n}</option>`)
       .join('')}</select></label>
+    <label>${t('imageryOpacity')} <output id="s-opv"></output><input id="s-op-range" type="range" min="0" max="100"></label>
     <label>${t('esriKey')}<input id="s-key" type="password" autocomplete="off"></label>
     <label>${t('overpassUrl')}<input id="s-op" type="url" placeholder="https://…/api/interpreter" autocomplete="off"></label>
     <p><a href="https://location.arcgis.com/sign-up/" target="_blank" rel="noopener">${t('esriRegister')}</a><br>${t('esriKeyHint')}</p>
@@ -51,18 +55,29 @@ export function openSettings(onChange: (s: Settings) => void): void {
   const key = dlg.querySelector<HTMLInputElement>('#s-key')!;
   const esriOpt = sel.querySelector<HTMLOptionElement>('option[value="esri"]')!;
   const op = dlg.querySelector<HTMLInputElement>('#s-op')!;
+  const rng = dlg.querySelector<HTMLInputElement>('#s-op-range')!;
+  const opv = dlg.querySelector<HTMLOutputElement>('#s-opv')!;
+  let on = s.imageryOn;
+  rng.value = String(Math.round(s.imageryOpacity * 100));
+  opv.textContent = `${rng.value} %`;
   key.value = s.esriKey;
   op.value = s.overpassUrl;
   sel.value = s.imagery;
   const sync = () => {
     esriOpt.disabled = !key.value;
     if (esriOpt.disabled && sel.value === 'esri') sel.value = 'none';
-    const next: Settings = { imagery: sel.value as Settings['imagery'], esriKey: key.value, overpassUrl: op.value.trim() };
+    const next: Settings = { imagery: sel.value as Settings['imagery'], esriKey: key.value, overpassUrl: op.value.trim(), imageryOpacity: Number(rng.value) / 100, imageryOn: on };
     saveSettings(next);
     onChange(next);
   };
   esriOpt.disabled = !key.value;
-  sel.onchange = sync;
+  sel.onchange = () => ((on = true), sync());
+  rng.oninput = () => {
+    opv.textContent = `${rng.value} %`;
+    const v = Number(rng.value) / 100;
+    saveSettings({ ...loadSettings(), imageryOpacity: v });
+    onOpacity(v);
+  };
   key.onchange = sync;
   op.onchange = sync;
   dlg.querySelector<HTMLButtonElement>('#s-close')!.onclick = () => dlg.close();

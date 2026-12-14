@@ -22,6 +22,8 @@ export const de = {
   panelToggle: 'Panel ein-/ausklappen',
   close: 'Schließen',
   imagerySource: 'Luftbildquelle',
+  imageryOpacity: 'Deckkraft',
+  imageryToggle: 'Luftbild',
   imageryNone: 'Kein Luftbild',
   imageryEsri: 'Esri World Imagery (Schlüssel nötig)',
   esriKey: 'Esri-Schlüssel',

@@ -43,12 +43,13 @@ export function imagerySource(s: Pick<Settings, 'imagery' | 'esriKey'>): Imagery
   return null;
 }
 
-export function applyImagery(map: maplibregl.Map, s: Pick<Settings, 'imagery' | 'esriKey'>): void {
+export function applyImagery(map: maplibregl.Map, s: Pick<Settings, 'imagery' | 'esriKey' | 'imageryOn' | 'imageryOpacity'>): void {
   if (map.getLayer('imagery')) map.removeLayer('imagery');
   if (map.getSource('imagery')) map.removeSource('imagery');
   const src = imagerySource(s);
-  if (!src) return;
+  if (!src || !s.imageryOn) return;
   map.addSource('imagery', { type: 'raster', ...src });
-  // ponytail: sits below hillshade; once project layers exist, use the first of them as beforeId
-  map.addLayer({ id: 'imagery', type: 'raster', source: 'imagery' }, map.getLayer('hillshade') ? 'hillshade' : undefined);
+  // below hillshade, else below the first project layer, so ogm-* always stay on top
+  const before = map.getLayer('hillshade') ? 'hillshade' : map.getStyle().layers.find((l) => l.id.startsWith('ogm-'))?.id;
+  map.addLayer({ id: 'imagery', type: 'raster', source: 'imagery', paint: { 'raster-opacity': s.imageryOpacity } }, before);
 }
