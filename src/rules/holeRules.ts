@@ -13,7 +13,7 @@ type ZoneName = 'tee' | 'green' | 'landing' | 'line';
 interface H { h: Hole; segs: Seg[]; len: number; box: number[]; z: Record<ZoneName, Zone> }
 
 export const GREEN_R = 15; // ponytail: green as circle of rx (conservative); exact ellipse not worth it
-const STEP_M = 10;
+export const STEP_M = 10;
 const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]];
 const x2 = (a: P, b: P) => a[0] * b[1] - a[1] * b[0];
 export const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];

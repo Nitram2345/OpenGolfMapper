@@ -45,7 +45,7 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     const feats = detectHole(store.get(), h), chips = document.createElement('div');
     for (const id of feats) {
       const c = document.createElement('span');
-      c.textContent = `✨ ${t(DETECTORS.find((d) => d.id === id)!.labelKey as 'featClearing')}`;
+      c.textContent = `✨ ${t(DETECTORS.find((d) => d.id === id)!.labelKey)}`;
       chips.append(c);
     }
     if (feats.length && !h.signature) { const hint = document.createElement('p'); hint.textContent = t('featCandidate'); chips.append(hint); }

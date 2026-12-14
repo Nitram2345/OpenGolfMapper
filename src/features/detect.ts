@@ -1,15 +1,16 @@
+import { de } from '../i18n/de';
 import { localFrame, type LngLat } from '../geo/metric';
 import { landingZone, lengthM } from '../holes/geometry';
 import type { Hole } from '../holes/model';
 import type { Project } from '../project/model';
-import { GREEN_R, boxOf, hit, inside, lerp, min2, near, ptSeg, segLen, segsOf, toObj, type Obj, type P, type Seg } from '../rules/holeRules';
+import { GREEN_R, STEP_M, boxOf, hit, inside, lerp, min2, near, ptSeg, segLen, segsOf, toObj, type Obj, type P, type Seg } from '../rules/holeRules';
 
 export type FeatureId = 'clearing' | 'overWater' | 'greenWater' | 'doglegTrees' | 'overHedge' | 'sandBunker';
 export interface DetectCtx { line: P[]; segs: Seg[]; len: number; green: P; objs: Obj[]; toM: (p: LngLat) => P }
-export interface Detector { id: FeatureId; labelKey: string; detect(h: Hole, ctx: DetectCtx): boolean }
+export interface Detector { id: FeatureId; labelKey: keyof typeof de; detect(h: Hole, ctx: DetectCtx): boolean }
 
 // ponytail: thresholds are fixed constants (not in RULES); move there if designers need to tune them
-const CLEAR_FRAC = 0.5, CLEAR_RING_M = 15, CLEAR_HALF_FAIRWAY_M = 17.5, TREE_ROW_M = 5, STEP_M = 10;
+const CLEAR_FRAC = 0.5, CLEAR_RING_M = 15, CLEAR_HALF_FAIRWAY_M = 17.5, TREE_ROW_M = 5;
 const WATER_END_M = 20, GREEN_WATER_M = 15, DOGLEG_DEG = 20, SAND_GREEN_M = 40, SAND_LANDING_M = 20;
 const PRE_M = 100; // object prefilter margin around the hole box (covers ring 33 m, sand 40 m + green radius)
 
@@ -29,6 +30,7 @@ function crossings(c: DetectCtx, o: Obj): number[] {
   return out;
 }
 
+// New feature = add its id to FeatureId, its label key to de.ts, and one entry here.
 export const DETECTORS: Detector[] = [
   { id: 'clearing', labelKey: 'featClearing', detect: (h, c) => {
     if (h.par !== 3) return false;

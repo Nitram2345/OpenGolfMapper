@@ -26,10 +26,10 @@ test('overWater: Wasser mittig ja, direkt vorm Grün nein', () => {
   expect(has('overWater', h, [waterAcross(h, 80)])).toBe(true);
   expect(has('overWater', h, [waterAcross(h, lengthM(h) - 10)])).toBe(false);
 });
-test('greenWater: Wasser 20 m vom Grünrand ja, 40 m nein', () => {
-  const h = holeAt(T, 0, 3);
-  expect(has('greenWater', h, [box('water', destination(h.green, 90, 15 + 10 + 5))])).toBe(true);
-  expect(has('greenWater', h, [box('water', destination(h.green, 90, 15 + 30 + 5))])).toBe(false);
+test('greenWater: Grenze 15 m Abstand zum Grünrand (±2 m)', () => {
+  const h = holeAt(T, 0, 3), at = (gap: number) => [box('water', destination(h.green, 90, 15 + gap + 5))];
+  expect(has('greenWater', h, at(13))).toBe(true);
+  expect(has('greenWater', h, at(17))).toBe(false);
 });
 test('doglegTrees: Knick 45° mit Baum im Dreieck ja, gerade / ohne Baum nein', () => {
   const s = holeAt(T, 0, 4), bend = pointAtM(s, 150);
@@ -46,25 +46,47 @@ test('overHedge: Hecke quert ja, daneben nein', () => {
   expect(has('overHedge', h, [hedgeAcross(h, 150)])).toBe(true);
   expect(has('overHedge', h, [feat('hedge', { type: 'LineString', coordinates: [destination(T, 90, 60), destination(T, 90, 160)] })])).toBe(false);
 });
-test('sandBunker: Sand 30 m vom Grünrand ja, 60 m nein; in Landezone ja', () => {
-  const h = holeAt(T, 0, 4);
-  expect(has('sandBunker', h, [box('sand', destination(h.green, 90, 15 + 30 + 5))])).toBe(true);
-  expect(has('sandBunker', h, [box('sand', destination(h.green, 90, 15 + 60 + 5))])).toBe(false);
+test('sandBunker: Grenze 40 m Abstand zum Grünrand (±2 m); Landezone ja', () => {
+  const h = holeAt(T, 0, 4), at = (gap: number) => [box('sand', destination(h.green, 90, 15 + gap + 5))];
+  expect(has('sandBunker', h, at(38))).toBe(true);
+  expect(has('sandBunker', h, at(42))).toBe(false);
   expect(has('sandBunker', h, [box('sand', destination(pointAtM(h, 220), 90, 10))])).toBe(true);
+});
+test('clearing: kleiner Wald (<50 %) nein, Baumreihen beidseitig ja', () => {
+  const h = holeAt(T, 0, 3);
+  expect(has('clearing', h, [box('forest', pointAtM(h, 85), 10)])).toBe(false);
+  const row = (side: number) => feat('tree_row', { type: 'LineString', coordinates: [destination(destination(T, 90, side * 32.5), 180, 30), destination(destination(T, 90, side * 32.5), 0, 200)] });
+  expect(has('clearing', h, [row(1), row(-1)])).toBe(true);
+  expect(has('clearing', h, [row(1)])).toBe(false);
 });
 test('gelöschter Bestand wird ignoriert', () => {
   const h = holeAt(T, 0, 4);
   expect(has('overHedge', h, [feat('hedge', lineAcross(h, 150), { deleted: true })])).toBe(false);
 });
-test('Performance: 36 Löcher × 2000 Objekte < 300 ms', () => {
-  const holes = Array.from({ length: 36 }, (_, i) => holeAt(destination(destination(T, 90, (i % 6) * 120), 0, Math.floor(i / 6) * 450), 0, 4));
+test('Performance: 36 Löcher × 2000 Objekte < 300 ms (alle Detektoren aktiv)', () => {
+  const holes = Array.from({ length: 36 }, (_, i) => {
+    const s = holeAt(destination(destination(T, 90, (i % 6) * 120), 0, Math.floor(i / 6) * 450), 0, ([3, 4, 5] as const)[i % 3]);
+    if (s.par === 3) return s;
+    const b = pointAtM(s, 150);
+    return { ...s, bends: [b], green: destination(b, 20, 150) };
+  });
+  const sq = (c: LngLat, d: number): GeoJSON.Polygon => ({ type: 'Polygon', coordinates: [[destination(c, 225, d), destination(c, 135, d), destination(c, 45, d), destination(c, 315, d), destination(c, 225, d)]] });
   const ex = Array.from({ length: 2000 }, (_, i) => {
     const c = destination(destination(T, 90, (i % 50) * 15), 0, Math.floor(i / 50) * 40);
-    return i % 4 === 0 ? buildingAt(c, 4) : i % 4 === 1 ? treeAt(c)
-      : feat('forest', { type: 'Polygon', coordinates: [[c, destination(c, 90, 20), destination(c, 45, 25), c]] });
+    switch (i % 8) {
+      case 0: return buildingAt(c, 4);
+      case 1: return treeAt(c);
+      case 2: return feat('forest', sq(c, 60));
+      case 3: return feat('water', sq(c, 15));
+      case 4: return feat('sand', sq(c, 6));
+      case 5: return feat('hedge', { type: 'LineString', coordinates: [c, destination(c, 70, 80)] });
+      case 6: return feat('tree_row', { type: 'LineString', coordinates: [c, destination(c, 0, 90)] });
+      default: return feat('forest', { type: 'Polygon', coordinates: [[c, destination(c, 90, 20), destination(c, 45, 25), c]] });
+    }
   });
   const p = projWith(holes, ex);
-  const t0 = performance.now(); detectFeatures(p); const ms = performance.now() - t0;
+  const t0 = performance.now(); const r = detectFeatures(p); const ms = performance.now() - t0;
   console.log(`detectFeatures perf: ${ms.toFixed(1)} ms`);
+  expect(new Set(Object.values(r).flat()).size).toBeGreaterThanOrEqual(4); // detectors really ran
   expect(ms).toBeLessThan(300);
 });
