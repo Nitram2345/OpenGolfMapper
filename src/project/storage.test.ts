@@ -114,7 +114,6 @@ test('validateProject: id muss ein sicherer Key sein, Daten fehlen → Default',
   const base = { ...newProject(), id: 'x' };
   expect(validateProject(newProject()).id).toBeTruthy(); // uuid bleibt gültig
   for (const id of ['last', '', 'a b', 'a'.repeat(65), 'a/b']) {
-    if (id === 'last') continue; // 'last' ist als Id zulässig, kollidiert aber nicht mehr (Pointer liegt unter ogm.meta)
     expect(() => validateProject({ ...base, id })).toThrow();
   }
   const old = validateProject({ ...base, createdAt: undefined, updatedAt: 5 });

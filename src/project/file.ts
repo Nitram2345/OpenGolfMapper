@@ -50,7 +50,7 @@ function cleanHoles(raw: any[]): Project['holes'] {
 }
 
 // the id becomes an IndexedDB key suffix: no collisions with reserved keys, bounded length
-const ID_SAFE = /^[\w-]{1,64}$/;
+const ID_SAFE = /^(?!last$)[\w-]{1,64}$/; // "last" = legacy pointer key ogm.club.last
 const dateOr0 = (v: unknown) => (typeof v === 'string' ? v : new Date(0).toISOString()); // old data without dates must stay loadable
 
 export function validateProject(o: any): Project {
