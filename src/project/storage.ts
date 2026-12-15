@@ -12,7 +12,8 @@ export type KeyValueBackend = {
 
 const OLD_KEY = 'ogm.project.last';
 const PREFIX = 'ogm.club.';
-const LAST = 'ogm.club.last';
+const LEGACY_LAST = 'ogm.club.last'; // never a club key
+const LAST = 'ogm.meta.lastClub';
 const clubKey = (id: string) => PREFIX + id;
 const idb: KeyValueBackend = { get: (k) => get(k), set: (k, v) => set(k, v), del: (k) => del(k), keys: () => keys() };
 
@@ -39,13 +40,18 @@ export const deleteClub = (id: string, backend: KeyValueBackend = idb): Promise<
 /** Newest first; unreadable/invalid entries are skipped. */
 export async function listClubs(backend: KeyValueBackend = idb): Promise<ClubInfo[]> {
   const ids = (await backend.keys())
-    .filter((k): k is string => typeof k === 'string' && k.startsWith(PREFIX) && k !== LAST)
+    .filter((k): k is string => typeof k === 'string' && k.startsWith(PREFIX) && k !== LEGACY_LAST)
     .map((k) => k.slice(PREFIX.length));
   const ps = await Promise.all(ids.map((id) => loadClub(id, backend).catch(() => null)));
   return ps
-    .filter((p): p is Project => !!p)
-    .map((p) => ({ id: p.id, name: p.name, holes: p.holes?.length ?? 0, updatedAt: p.updatedAt }))
+    .filter((p, i): p is Project => !!p && p.id === ids[i]) // entry must match its key
+    .map((p) => ({ id: p.id, name: p.name, holes: p.holes?.length ?? 0, updatedAt: String(p.updatedAt ?? '') }))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** true if a record exists under the club's key, valid or not (never overwrite those). */
+export async function hasClubRecord(id: string, backend: KeyValueBackend = idb): Promise<boolean> {
+  return (await backend.get(clubKey(id))) !== undefined;
 }
 
 /** Last opened club (falls back to the newest); migrates the old single-project key on first start. */
@@ -55,11 +61,17 @@ export async function loadLastClub(backend: KeyValueBackend = idb): Promise<Proj
     const old = parse(await backend.get(OLD_KEY));
     if (!old) return null;
     await saveClub(old, backend);
-    await backend.set(LAST, old.id);
-    await backend.del(OLD_KEY); // only after the new write succeeded
+    await backend.set(LAST, old.id).catch(() => {}); // pointer is optional, the club is saved
+    await backend.del(OLD_KEY).catch(() => {}); // only after the club write succeeded; best effort
     return old;
   }
-  const last = await backend.get(LAST);
+  const old = await backend.get(OLD_KEY).then(parse, () => null);
+  if (old && list.some((c) => c.id === old.id)) await backend.del(OLD_KEY).catch(() => {}); // leftover of an interrupted migration
+  let last = await backend.get(LAST);
+  if (typeof last !== 'string') { // pointer from the first club release
+    last = await backend.get(LEGACY_LAST);
+    if (typeof last === 'string') await backend.set(LAST, last).then(() => backend.del(LEGACY_LAST)).catch(() => {});
+  }
   return (typeof last === 'string' && (await loadClub(last, backend))) || (await loadClub(list[0].id, backend));
 }
 

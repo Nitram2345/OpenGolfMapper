@@ -49,11 +49,15 @@ function cleanHoles(raw: any[]): Project['holes'] {
   return ok.sort((a, b) => a.number - b.number).map((h, i) => ({ ...cleanTees(h), number: i + 1 }));
 }
 
+// the id becomes an IndexedDB key suffix: no collisions with reserved keys, bounded length
+const ID_SAFE = /^[\w-]{1,64}$/;
+const dateOr0 = (v: unknown) => (typeof v === 'string' ? v : new Date(0).toISOString()); // old data without dates must stay loadable
+
 export function validateProject(o: any): Project {
   if (typeof o?.schema === 'number' && o.schema > 1) throw new ProjectFileError(t('importNewerSchema'));
   if (o?.schema !== 1 || !Array.isArray(o.site) || !Array.isArray(o.existing)
-    || typeof o.id !== 'string' || typeof o.name !== 'string') throw new ProjectFileError(t('importInvalid'));
-  const out = { ...o, site: o.site.filter(siteOk), existing: o.existing.filter(existingOk).map(cleanRelocated) } as Project;
+    || typeof o.id !== 'string' || !ID_SAFE.test(o.id) || typeof o.name !== 'string') throw new ProjectFileError(t('importInvalid'));
+  const out = { ...o, createdAt: dateOr0(o.createdAt), updatedAt: dateOr0(o.updatedAt), site: o.site.filter(siteOk), existing: o.existing.filter(existingOk).map(cleanRelocated) } as Project;
   if (Array.isArray(o.facilities)) out.facilities = o.facilities.filter(facilityOk).filter(((s) => (f: any) => !s.has(f.properties.id) && s.add(f.properties.id))(new Set<string>())); else delete out.facilities;
   if (Array.isArray(o.holes)) out.holes = cleanHoles(o.holes); else delete out.holes;
   if (Array.isArray(o.ignored)) out.ignored = o.ignored.filter((x: unknown) => typeof x === 'string'); else delete out.ignored;

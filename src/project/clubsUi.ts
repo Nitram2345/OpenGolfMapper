@@ -4,17 +4,29 @@ import type { Store } from '../state/store';
 import type { Shell } from '../ui/shell';
 import { downloadFile, parseProjectFile, ProjectFileError, projectFile } from './file';
 import { newProject, type Project } from './model';
-import { deleteClub, listClubs, loadClub, saveClub, type ClubInfo } from './storage';
+import { deleteClub, hasClubRecord, listClubs, loadClub, saveClub, type ClubInfo, type KeyValueBackend } from './storage';
 
 /** Same content, new identity. */
 export const copyOf = (p: Project): Project => {
   const now = new Date().toISOString();
-  return { ...p, id: crypto.randomUUID(), name: p.name + CLUBS.copySuffix, createdAt: now, updatedAt: now };
+  const name = p.name.slice(0, CLUBS.maxNameLen - CLUBS.copySuffix.length) + CLUBS.copySuffix;
+  return { ...structuredClone(p), id: crypto.randomUUID(), name, createdAt: now, updatedAt: now };
 };
 
 /** Same id already present: replace overwrites, otherwise the import becomes a copy. */
 export const resolveImport = (existingIds: string[], p: Project, replace: boolean): Project =>
   existingIds.includes(p.id) && !replace ? copyOf(p) : p;
+
+/**
+ * What to save for an imported project. Same id as a readable club: ask (replace/copy).
+ * Same key but unreadable/invalid/newer-schema record: always a copy, never overwrite it.
+ */
+export async function importTarget(p: Project, currentId: string, ask: (name: string) => boolean, backend?: KeyValueBackend): Promise<Project> {
+  const named = { ...p, name: p.name.slice(0, CLUBS.maxNameLen) };
+  const ids = [...(await listClubs(backend)).map((c) => c.id), currentId];
+  if (ids.includes(p.id)) return resolveImport(ids, named, ask(named.name));
+  return (await hasClubRecord(p.id, backend)) ? copyOf(named) : named;
+}
 
 /** Most recent club other than `id` (list is sorted newest first), or null. */
 export const nextAfterDelete = (list: ClubInfo[], id: string): string | null => list.find((c) => c.id !== id)?.id ?? null;
@@ -51,6 +63,7 @@ export function createClubsDialog(store: Store<Project>, shell: Shell, flush: ()
   const switchTo = async (p: Project, save = false) => {
     flush();
     if (save) await saveClub(p);
+    flush(); // again: edits made while the save was in flight
     store.replace(p);
     dlg.close();
   };
@@ -67,6 +80,7 @@ export function createClubsDialog(store: Store<Project>, shell: Shell, flush: ()
       const nextId = nextAfterDelete(await listClubs(), c.id);
       const next = (nextId && (await loadClub(nextId))) || newProject();
       await saveClub(next);
+      flush();
       store.replace(next); // switch first, so autosave can't resurrect the deleted club
     }
     await deleteClub(c.id);
@@ -139,9 +153,7 @@ export function createClubsDialog(store: Store<Project>, shell: Shell, flush: ()
     if (!f) return;
     try {
       const p = parseProjectFile(await f.text());
-      const ids = [...(await listClubs()).map((c) => c.id), store.get().id];
-      const replace = !ids.includes(p.id) || confirm(t('clubExists', { name: p.name }));
-      const out = resolveImport(ids, p, replace);
+      const out = await importTarget(p, store.get().id, (name) => confirm(t('clubExists', { name })));
       await switchTo(out, true);
     } catch (e) {
       alert(e instanceof ProjectFileError ? e.message : t('importInvalid'));
