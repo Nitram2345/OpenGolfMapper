@@ -98,3 +98,6 @@ export const SCORECARD = {
   doglegWeight: 0.15, // Schwierigkeit: Gewicht der Summe der Knickwinkel (je 90°)
   teeOffLineM: 3, // Abschlag weiter als so weit von der Spiellinie → gestrichelte Linie zum Ziel
 };
+
+/** Clubs */
+export const CLUBS = { copySuffix: ' (Kopie)', maxNameLen: 80 };

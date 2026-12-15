@@ -94,3 +94,16 @@ div.scorecard th:first-child, div.scorecard td:first-child { text-align: left; }
 div.scorecard small { display: block; color: #666; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
 div.scorecard tr.sub td, div.scorecard tr.total td { font-weight: bold; background: #f1f8e9; }
 div.scorecard tr.total td { border-top: 2px solid #558b2f; }
+
+dialog.clubs { min-width: min(480px, calc(100vw - 32px)); }
+dialog.clubs button { min-height: 44px; min-width: 44px; }
+.club-top { display: flex; gap: 8px; }
+.club-top button { flex: 1; }
+.club-list { list-style: none; margin: 12px 0; padding: 0; }
+.club-list li { border: 1px solid #ccc; border-radius: 8px; margin: 8px 0; padding: 4px; }
+.club-list li.current { border-color: #2e7d32; border-width: 2px; }
+.club-open { display: block; width: 100%; text-align: left; background: none; border: 0; }
+.club-open small { display: block; color: #555; }
+.club-act { display: flex; flex-wrap: wrap; gap: 4px; }
+.club-act button { flex: 1 1 auto; }
+dialog.clubs input[hidden] { display: none; }

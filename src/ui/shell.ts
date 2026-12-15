@@ -17,9 +17,7 @@ export interface Shell {
   setImagery(on: boolean, opacity: number): void;
   setProjectName(n: string): void;
   onRename(cb: (n: string) => void): void;
-  onNew(cb: () => void): void;
-  onExport(cb: () => void): void;
-  onImport(cb: (file: File) => void): void;
+  onClubs(cb: () => void): void;
   onRules(cb: () => void): void;
   toast(msg: string): void;
   root: HTMLElement;
@@ -63,11 +61,8 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     </aside>
     <dialog class="settings" id="menu">
       <h2>${t('menu')}</h2>
+      <button data-m="clubs">${t('menuClubs')}</button>
       <label>${t('projectName')}<input id="m-name"></label>
-      <button data-m="new">${t('menuNew')}</button>
-      <button data-m="export">${t('menuExport')}</button>
-      <button data-m="import">${t('menuImport')}</button>
-      <input id="m-file" type="file" accept=".json,application/json" hidden>
       <button data-m="rules">${t('menuRules')}</button>
       <button data-m="close">${t('close')}</button>
     </dialog>`;
@@ -79,11 +74,9 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
   q('.panel-toggle').onclick = () => q('#panel').classList.toggle('collapsed');
   const menu = q<HTMLDialogElement>('#menu');
   const nameI = q<HTMLInputElement>('#m-name');
-  const fileI = q<HTMLInputElement>('#m-file');
   const mBtn = (m: string) => q<HTMLButtonElement>(`[data-m=${m}]`);
   q('[data-act=menu]').onclick = () => menu.showModal();
   mBtn('close').onclick = () => menu.close();
-  mBtn('import').onclick = () => fileI.click();
   const imgB = q<HTMLButtonElement>('[data-act=imagery]');
   const imgOp = q<HTMLElement>('.img-op');
   const imgR = q<HTMLInputElement>('.img-op input');
@@ -132,16 +125,8 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     onSettings: (cb) => (q('[data-act=settings]').onclick = cb),
     setProjectName: (n) => (nameI.value = n),
     onRename: (cb) => (nameI.onchange = () => cb(nameI.value.trim() || t('untitled'))),
-    onNew: (cb) => (mBtn('new').onclick = () => { menu.close(); cb(); }),
-    onExport: (cb) => (mBtn('export').onclick = () => { menu.close(); cb(); }),
+    onClubs: (cb) => (mBtn('clubs').onclick = () => { menu.close(); cb(); }),
     onRules: (cb) => (mBtn('rules').onclick = () => { menu.close(); cb(); }),
-    onImport(cb) {
-      fileI.onchange = () => {
-        const f = fileI.files?.[0];
-        fileI.value = '';
-        if (f) { menu.close(); cb(f); }
-      };
-    },
     toast(msg) {
       let el = root.querySelector<HTMLElement>('.toast');
       if (!el) root.append((el = Object.assign(document.createElement('div'), { className: 'toast', role: 'status' })));

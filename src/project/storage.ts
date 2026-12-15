@@ -1,23 +1,66 @@
-import { get, set } from 'idb-keyval';
+import { del, get, keys, set } from 'idb-keyval';
 import type { Store } from '../state/store';
 import type { Project } from './model';
 import { validateProject } from './file';
 
-export type KeyValueBackend = { get(k: string): Promise<unknown>; set(k: string, v: unknown): Promise<void> };
+export type KeyValueBackend = {
+  get(k: string): Promise<unknown>;
+  set(k: string, v: unknown): Promise<void>;
+  del(k: string): Promise<void>;
+  keys(): Promise<unknown[]>;
+};
 
-const KEY = 'ogm.project.last';
-const idb: KeyValueBackend = { get: (k) => get(k), set: (k, v) => set(k, v) };
+const OLD_KEY = 'ogm.project.last';
+const PREFIX = 'ogm.club.';
+const LAST = 'ogm.club.last';
+const clubKey = (id: string) => PREFIX + id;
+const idb: KeyValueBackend = { get: (k) => get(k), set: (k, v) => set(k, v), del: (k) => del(k), keys: () => keys() };
 
-/** Resolves null if nothing (valid) is saved; rejects if the read itself failed. */
-export async function loadLastProject(backend: KeyValueBackend = idb): Promise<Project | null> {
-  const rec = await backend.get(KEY);
+export interface ClubInfo { id: string; name: string; holes: number; updatedAt: string }
+
+/** null if missing/invalid; throws on a newer schema (don't overwrite it). */
+function parse(rec: unknown): Project | null {
   if (rec === undefined) return null;
   try {
     return validateProject(rec);
   } catch (e) {
-    if ((rec as { schema?: number })?.schema! > 1) throw e; // newer schema: don't overwrite it
+    if ((rec as { schema?: number })?.schema! > 1) throw e;
     return null;
   }
+}
+
+export async function loadClub(id: string, backend: KeyValueBackend = idb): Promise<Project | null> {
+  return parse(await backend.get(clubKey(id)));
+}
+
+export const saveClub = (p: Project, backend: KeyValueBackend = idb): Promise<void> => backend.set(clubKey(p.id), p);
+export const deleteClub = (id: string, backend: KeyValueBackend = idb): Promise<void> => backend.del(clubKey(id));
+
+/** Newest first; unreadable/invalid entries are skipped. */
+export async function listClubs(backend: KeyValueBackend = idb): Promise<ClubInfo[]> {
+  const ids = (await backend.keys())
+    .filter((k): k is string => typeof k === 'string' && k.startsWith(PREFIX) && k !== LAST)
+    .map((k) => k.slice(PREFIX.length));
+  const ps = await Promise.all(ids.map((id) => loadClub(id, backend).catch(() => null)));
+  return ps
+    .filter((p): p is Project => !!p)
+    .map((p) => ({ id: p.id, name: p.name, holes: p.holes?.length ?? 0, updatedAt: p.updatedAt }))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** Last opened club (falls back to the newest); migrates the old single-project key on first start. */
+export async function loadLastClub(backend: KeyValueBackend = idb): Promise<Project | null> {
+  const list = await listClubs(backend);
+  if (!list.length) {
+    const old = parse(await backend.get(OLD_KEY));
+    if (!old) return null;
+    await saveClub(old, backend);
+    await backend.set(LAST, old.id);
+    await backend.del(OLD_KEY); // only after the new write succeeded
+    return old;
+  }
+  const last = await backend.get(LAST);
+  return (typeof last === 'string' && (await loadClub(last, backend))) || (await loadClub(list[0].id, backend));
 }
 
 export function createAutosave(
@@ -30,14 +73,18 @@ export function createAutosave(
     res.status = 'unavailable';
     onUnavailable?.();
   };
+  const write = () => {
+    const p = store.get(); // the current club's own key
+    Promise.all([saveClub(p, backend), backend.set(LAST, p.id)]).catch(fail);
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
-  backend.set(KEY, store.get()).catch(fail); // availability probe
+  write(); // availability probe
   let pending = false;
   res.flush = () => {
     if (!pending) return;
     pending = false;
     clearTimeout(timer);
-    backend.set(KEY, store.get()).catch(fail);
+    write();
   };
   store.subscribe(() => {
     pending = true;

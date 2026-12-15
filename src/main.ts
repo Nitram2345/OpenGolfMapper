@@ -6,7 +6,8 @@ import { createShell } from './ui/shell';
 import { buildSettingsForm, loadSettings, openSettings, saveSettings } from './ui/settings';
 import { createStore } from './state/store';
 import { newProject, type Project } from './project/model';
-import { createAutosave, loadLastProject } from './project/storage';
+import { createAutosave, loadLastClub } from './project/storage';
+import { createClubsDialog } from './project/clubsUi';
 import { renderProject } from './map/projectLayers';
 import { createDrawController } from './site/drawSite';
 import { createEditTool, EXISTING_CFG, FACILITIES_CFG } from './existing/editTool';
@@ -19,7 +20,6 @@ import { createFindingsUi } from './rules/findingsUi';
 import { createScoreUi } from './score/scoreUi';
 import { createScorecardUi } from './holes/scorecardUi';
 import { createRulesDialog } from './rules/rulesSettings';
-import { parseProjectFile, ProjectFileError, serializeProject } from './project/file';
 
 document.title = t('appTitle');
 let siteTool: ReturnType<typeof createSiteTool>;
@@ -119,32 +119,18 @@ store.subscribe(render);
 store.subscribe((p) => {
   shell.setUndoState(store.canUndo(), store.canRedo());
   shell.setProjectName(p.name);
+  document.title = `${p.name} – ${t('appTitle')}`;
 });
 shell.onRename((name) => store.set((p) => ({ ...p, name, updatedAt: new Date().toISOString() })));
-shell.onNew(() => confirm(t('confirmNew')) && store.replace(newProject()));
-shell.onExport(() => {
-  const a = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(new Blob([serializeProject(store.get())], { type: 'application/json' })),
-    download: `${store.get().name.replace(/[^\w\- äöüÄÖÜß]/g, '_')}.ogm.json`,
-  });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-});
-shell.onImport(async (file) => {
-  try {
-    const p = parseProjectFile(await file.text());
-    if (confirm(t('confirmImport'))) store.replace(p);
-  } catch (e) {
-    shell.toast(e instanceof ProjectFileError ? e.message : t('importInvalid'));
-  }
-});
+let autosave: ReturnType<typeof createAutosave> | undefined;
+shell.onClubs(createClubsDialog(store, shell, () => autosave?.flush()));
 
 // Load the last project before autosave starts, so it can't be overwritten by the blank one.
 // If the read fails, autosave stays off (it would replace the saved project with a blank one).
-loadLastProject().then(
+loadLastClub().then(
   (p) => {
     store.replace(p ?? store.get());
-    createAutosave(store, undefined, () => shell.setWarning(t('autosaveUnavailable')));
+    autosave = createAutosave(store, undefined, () => shell.setWarning(t('autosaveUnavailable')));
   },
   () => shell.setWarning(t('autosaveUnavailable')),
 );

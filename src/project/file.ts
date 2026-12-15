@@ -73,3 +73,13 @@ export function parseProjectFile(text: string): Project {
     throw e instanceof ProjectFileError ? e : new ProjectFileError(t('importInvalid'));
   }
 }
+
+/** `<sanitized name>.ogm.json` */
+export const projectFile = (p: Project): File =>
+  new File([serializeProject(p)], `${p.name.replace(/[^\w\- äöüÄÖÜß]/g, '_')}.ogm.json`, { type: 'application/json' });
+
+export function downloadFile(f: File): void {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: f.name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
