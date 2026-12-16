@@ -37,6 +37,8 @@ export const de = {
   imagerySource: 'Luftbildquelle',
   imageryOpacity: 'Deckkraft',
   imageryToggle: 'Luftbild',
+  imageryStep: 'Luftbild {pct} %, tippen zum Ändern',
+  imageryOff: 'Luftbild aus, tippen zum Einschalten',
   imageryNone: 'Kein Luftbild',
   imageryEsri: 'Esri World Imagery (Schlüssel nötig)',
   esriKey: 'Esri-Schlüssel',

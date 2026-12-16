@@ -1,6 +1,6 @@
 import './styles.css';
 import { createMap } from './map/createMap';
-import { applyImagery, imagerySource } from './map/imagery';
+import { applyImagery, imagerySource, nextImageryStep } from './map/imagery';
 import { t } from './i18n/de';
 import { createShell } from './ui/shell';
 import { buildSettingsForm, loadSettings, openSettings, saveSettings } from './ui/settings';
@@ -95,9 +95,11 @@ shell.onImageryOpacity((v) => (saveSettings({ ...loadSettings(), imageryOpacity:
 shell.onImageryToggle(() => {
   const s = loadSettings();
   if (!imagerySource(s)) return openSettingsDlg();
-  const next = { ...s, imageryOn: !s.imageryOn };
+  const st = nextImageryStep(s.imageryOn, s.imageryOpacity);
+  const next = wideMq.matches ? { ...s, imageryOn: !s.imageryOn } : { ...s, imageryOn: st.on, imageryOpacity: st.opacity };
   saveSettings(next);
-  applyImagery(map, next);
+  if (next.imageryOn !== s.imageryOn) applyImagery(map, next);
+  else setOpacity(next.imageryOpacity);
   syncImagery();
 });
 

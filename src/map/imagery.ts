@@ -1,5 +1,12 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { Settings } from '../ui/settings';
+import { IMAGERY_STEPS } from '../config';
+
+export function nextImageryStep(on: boolean, opacity: number): { on: boolean; opacity: number } {
+  if (!on) return { on: true, opacity: IMAGERY_STEPS[0] };
+  const n = IMAGERY_STEPS.find((x) => x > opacity + 1e-9);
+  return n === undefined ? { on: false, opacity } : { on: true, opacity: n };
+}
 
 export const IMAGERY_PRESETS = [
   {

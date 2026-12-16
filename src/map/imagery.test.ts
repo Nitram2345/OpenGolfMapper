@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { imagerySource, IMAGERY_PRESETS } from './imagery';
+import { imagerySource, IMAGERY_PRESETS, nextImageryStep } from './imagery';
 
 test('esri ohne Schlüssel → null', () => {
   expect(imagerySource({ imagery: 'esri', esriKey: '' })).toBeNull();
@@ -49,4 +49,16 @@ test('loadSettings: Deckkraft clamp/default', () => {
   set({ imageryOpacity: 'x' }); expect(loadSettings().imageryOpacity).toBe(0.6);
   set({ imagery: 'esri' }); expect(loadSettings()).toMatchObject({ imageryOpacity: 0.6, imageryOn: true, imagery: 'esri' });
   set({ imageryOn: false }); expect(loadSettings().imageryOn).toBe(false);
+});
+
+test('nextImageryStep: Zyklus aus → 20 … 100 → aus', () => {
+  let c = { on: false, opacity: 0.6 };
+  const seen: (number | null)[] = [];
+  for (let i = 0; i < 6; i++) { c = nextImageryStep(c.on, c.opacity); seen.push(c.on ? c.opacity : null); }
+  expect(seen).toEqual([0.2, 0.4, 0.6, 0.8, 1, null]);
+});
+test('nextImageryStep: Zwischenwert → nächste Stufe darüber', () => {
+  expect(nextImageryStep(true, 0.33)).toEqual({ on: true, opacity: 0.4 });
+  expect(nextImageryStep(true, 0.6)).toEqual({ on: true, opacity: 0.8 });
+  expect(nextImageryStep(true, 1).on).toBe(false);
 });

@@ -44,7 +44,7 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     <div id="warning" class="warning" role="alert" hidden></div>
     <div id="map"></div>
     <div class="img-ctl">
-      <button data-act="imagery" aria-label="${t('imageryToggle')}" title="${t('imageryToggle')}" aria-pressed="false">🛰</button>
+      <button data-act="imagery" aria-label="${t('imageryToggle')}" title="${t('imageryToggle')}" aria-pressed="false">🛰<small></small></button>
       <label class="img-op" hidden>${t('imageryOpacity')} <output></output><input type="range" min="0" max="100"></label>
     </div>
     <nav class="toolbar">
@@ -81,11 +81,14 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
   const imgOp = q<HTMLElement>('.img-op');
   const imgR = q<HTMLInputElement>('.img-op input');
   const imgO = q<HTMLOutputElement>('.img-op output');
+  const wideMq = matchMedia('(min-width: 1024px)');
+  let lastImg: [boolean, number] = [false, 0.6];
+  wideMq.addEventListener('change', () => api.setImagery(...lastImg));
   let active: ToolId = 'pan';
   const badge = q<HTMLButtonElement>('#findings-badge');
   const fBtn = q<HTMLButtonElement>('[data-tool=findings]');
   let toastTimer: ReturnType<typeof setTimeout>;
-  return {
+  const api: Shell = {
     mapEl: q('#map'),
     panelEl: q('.panel-body'),
     statusEl: q('#status'),
@@ -116,6 +119,13 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     onImageryToggle: (cb) => (imgB.onclick = cb),
     onImageryOpacity: (cb) => (imgR.oninput = () => ((imgO.textContent = `${imgR.value} %`), cb(Number(imgR.value) / 100))),
     setImagery(on, opacity) {
+      lastImg = [on, opacity];
+      const pct = Math.round(opacity * 100);
+      const phone = !wideMq.matches;
+      imgB.querySelector('small')!.textContent = phone && on ? String(pct) : '';
+      const lbl = phone ? (on ? t('imageryStep', { pct }) : t('imageryOff')) : t('imageryToggle');
+      imgB.setAttribute('aria-label', lbl);
+      imgB.title = lbl;
       imgB.classList.toggle('active', on);
       imgB.setAttribute('aria-pressed', String(on));
       imgOp.hidden = !on;
@@ -136,4 +146,5 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
       toastTimer = setTimeout(() => (el!.hidden = true), 4000);
     },
   };
+  return api;
 }

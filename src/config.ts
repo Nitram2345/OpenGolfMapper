@@ -100,5 +100,8 @@ export const SCORECARD = {
   teeOffLineM: 3, // Abschlag weiter als so weit von der Spiellinie → gestrichelte Linie zum Ziel
 };
 
+/** Phone: imagery button cycles these opacity steps (then off) */
+export const IMAGERY_STEPS = [0.2, 0.4, 0.6, 0.8, 1];
+
 /** Clubs */
 export const CLUBS = { copySuffix: ' (Kopie)', maxNameLen: 80 };

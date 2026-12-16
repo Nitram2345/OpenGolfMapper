@@ -74,6 +74,8 @@ div.findings select, div.findings input { display: block; width: 100%; min-heigh
 .img-ctl { position: absolute; z-index: 3; top: 204px; right: 10px; flex-direction: row-reverse; display: flex; gap: 8px; align-items: center; }
 .img-ctl > button { border: 0; border-radius: 22px; background: #fff; box-shadow: 0 1px 6px #0003; font-size: 20px; }
 .img-op { background: #fff; border-radius: 8px; padding: 4px 10px; box-shadow: 0 1px 6px #0003; font-size: 13px; display: flex; gap: 6px; align-items: center; }
+@media (max-width: 1023px) { .img-op { display: none !important; } }
+[data-act=imagery] small { font-size: 11px; }
 .img-op[hidden] { display: none; }
 .img-op input { width: 100px; min-height: 44px; }
 @media (min-width: 1024px) { .img-ctl { top: 40px; left: 80px; right: auto; flex-direction: row; } }
