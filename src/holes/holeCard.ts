@@ -6,7 +6,8 @@ import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import { lengthM } from './geometry';
 import { teeLengths } from './scorecard';
-import { addBend, deleteHole, moveHoleNumber, removeBend, setPar, type Hole, type Par } from './model';
+import { HOLE_NUMBER_MAX } from '../config';
+import { addBend, deleteHole, moveHoleNumber, removeBend, setHoleNumber, setPar, type Hole, type Par } from './model';
 
 export const holeSummary = (holes: Hole[]) => ({
   count: holes.length,
@@ -42,6 +43,20 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
       quiet = true;
       try { edit(h.id, (x) => ({ ...x, name: name.value.trim() || undefined })); } finally { quiet = false; }
     };
+    const numIn = document.createElement('input');
+    numIn.type = 'number'; numIn.min = '1'; numIn.max = String(HOLE_NUMBER_MAX); numIn.step = '1'; numIn.inputMode = 'numeric';
+    numIn.value = String(h.number); numIn.setAttribute('aria-label', t('holeNumber'));
+    numIn.style.minHeight = '44px';
+    numIn.onchange = () => { // quiet like the name: no rebuild mid-tap; title and field are patched in place
+      quiet = true;
+      try {
+        store.set((p) => ({ ...p, holes: setHoleNumber(p.holes ?? [], h.id, numIn.valueAsNumber), updatedAt: new Date().toISOString() }));
+      } finally { quiet = false; }
+      const n = (store.get().holes ?? []).find((x) => x.id === h.id)!.number;
+      numIn.value = String(n); title.textContent = `${t('holeTitle', { n })} · ${Math.round(lengthM(h))} m`;
+    };
+    const numLbl = document.createElement('label');
+    numLbl.append(t('holeNumber'), numIn);
     const sig = btn(t('holeSignature'), () => edit(h.id, (x) => ({ ...x, signature: !x.signature })), !!h.signature);
     const num = (dir: -1 | 1) => () =>
       store.set((p) => ({ ...p, holes: moveHoleNumber(p.holes ?? [], h.id, dir), updatedAt: new Date().toISOString() }));
@@ -52,7 +67,7 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
       chips.append(c);
     }
     if (feats.length && !h.signature) { const hint = document.createElement('p'); hint.textContent = t('featCandidate'); chips.append(hint); }
-    el.append(title, tees, chips, pars, name, sig,
+    el.append(title, tees, chips, pars, name, numLbl, sig,
       ...(h.tees ? [btn(t('holeTeesReset'), () => edit(h.id, ({ tees: _t, ...x }) => x))] : []),
       btn(t('holeBendAdd'), () => edit(h.id, addBend)),
       btn(t('holeBendRemove'), () => edit(h.id, (x) => (x.bends.length ? removeBend(x, x.bends.length - 1) : x))),

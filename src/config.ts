@@ -46,6 +46,7 @@ export const HOLE = {
 };
 
 /** Grün als Kreis in Regeln / green circle radius used by rules (m) */
+export const HOLE_NUMBER_MAX = 36;
 export const GREEN_R = 15;
 /** Abtastschritt entlang Spiellinie / sampling step along play line (m) */
 export const STEP_M = 10;

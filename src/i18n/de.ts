@@ -2,7 +2,7 @@ export const de = {
   appTitle: 'OpenGolfMapper',
   statusHoles: 'Löcher {n}/{target}',
   statusHolesPar: 'Löcher {n}/{target} · Par {par} · {km} km',
-  holeTitle: 'Loch {n}', holeName: 'Name', holeSignature: 'Signatur-Loch',
+  holeTitle: 'Loch {n}', holeName: 'Name', holeNumber: 'Lochnummer', holeSignature: 'Signatur-Loch',
   holeBendAdd: 'Knick +', holeBendRemove: 'Knick –', holeNumUp: 'Nummer ↑', holeNumDown: 'Nummer ↓',
   holeAlign: 'Ausrichten', holeDelete: 'Löschen', holeConfirmDelete: 'Loch {n} wirklich löschen?',
   featClearing: 'Waldlichtung', featOverWater: 'Spiel über Wasser', featGreenWater: 'Wasser am Grün',

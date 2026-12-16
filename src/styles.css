@@ -65,7 +65,7 @@ dialog.rules .rule-row small { margin-top: -4px; }
 dialog.findings { max-width: min(480px, calc(100% - 32px)); }
 div.findings button { min-height: 44px; min-width: 44px; margin: 4px 4px 4px 0; }
 div.findings li { margin: 8px 0; list-style: none; }
-div.findings li.sel { background: #f1f8e9; }
+div.findings li.sel { background: #dcedc8; border-left: 4px solid #2e7d32; padding-left: 6px; }
 div.findings ul { padding: 0; }
 div.findings .entry { display: block; width: 100%; text-align: left; }
 div.findings .hard { color: #d32f2f; }

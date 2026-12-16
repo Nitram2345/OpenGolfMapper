@@ -1,5 +1,5 @@
 import { bearingDeg, destination, distM, type LngLat } from '../geo/metric';
-import { HOLE } from '../config';
+import { HOLE, HOLE_NUMBER_MAX } from '../config';
 import type { Project } from '../project/model';
 
 export type Par = 3 | 4 | 5;
@@ -10,7 +10,9 @@ export const HOLE_DEFAULTS = HOLE;
 const MIN_LAST_SEGMENT_M = HOLE.minLastSegmentM; // keeps green off the last bend when bends already exceed the target length
 
 export function newHole(p: Project, tee: LngLat, bearing: number): Hole {
-  const number = Math.max(0, ...(p.holes ?? []).map((h) => h.number)) + 1;
+  const used = new Set((p.holes ?? []).map((h) => h.number));
+  let number = 1;
+  while (used.has(number)) number++; // smallest free: filler holes fill the gaps
   return { id: crypto.randomUUID(), number, par: 3, tee, bends: [],
     green: destination(tee, bearing, HOLE_DEFAULTS.defaultLengthM[3]) };
 }
@@ -44,13 +46,18 @@ export function addBend(h: Hole): Hole {
 
 export const removeBend = (h: Hole, index: number): Hole => ({ ...h, bends: h.bends.filter((_, i) => i !== index) });
 
-export function moveHoleNumber(holes: Hole[], id: string, dir: -1 | 1): Hole[] {
+/** Free number: just set. Taken by another hole: swap. Invalid: unchanged. */
+export function setHoleNumber(holes: Hole[], id: string, n: number): Hole[] {
   const me = holes.find((h) => h.id === id);
-  const other = me && holes.find((h) => h.number === me.number + dir);
-  if (!me || !other) return holes;
-  return holes.map((h) => (h === me ? { ...h, number: other.number } : h === other ? { ...h, number: me.number } : h));
+  if (!me || !Number.isInteger(n) || n < 1 || n > HOLE_NUMBER_MAX || n === me.number) return holes;
+  const other = holes.find((h) => h.number === n);
+  return holes.map((h) => (h === me ? { ...h, number: n } : h === other ? { ...h, number: me.number } : h));
 }
 
-export function deleteHole(holes: Hole[], id: string): Hole[] {
-  return holes.filter((h) => h.id !== id).sort((a, b) => a.number - b.number).map((h, i) => ({ ...h, number: i + 1 }));
+export function moveHoleNumber(holes: Hole[], id: string, dir: -1 | 1): Hole[] {
+  const me = holes.find((h) => h.id === id);
+  return me ? setHoleNumber(holes, id, me.number + dir) : holes;
 }
+
+// numbers are deliberate (signature holes first): no renumbering on delete
+export const deleteHole = (holes: Hole[], id: string): Hole[] => holes.filter((h) => h.id !== id);

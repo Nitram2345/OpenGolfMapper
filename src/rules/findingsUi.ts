@@ -66,7 +66,7 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
         const li = el('li', '', { className: sel === f.key ? 'sel' : '' });
         li.dataset.key = f.key;
         li.append(el('button', `${f.severity === 'hard' ? '● ' : ''}${ruleTitle(f)}: ${msg(f)}`, { className: `entry ${f.severity === 'hard' ? 'hard' : ''}`,
-          onclick: () => { sel = f.key; ignoring = null; map.easeTo({ center: f.at, zoom: Math.max(map.getZoom(), 17) }); render(); } }));
+          onclick: () => { sel = f.key; ignoring = null; map.easeTo({ center: f.at, zoom: Math.max(map.getZoom(), 17) }); render(); reveal(); } }));
         const rule = RULES.find((r) => r.id === f.ruleId)!;
         if (isIgnored) li.append(el('small', store.get().ignoreReasons?.[f.key] || t('findingsNoReason')));
         if (sel === f.key) {
