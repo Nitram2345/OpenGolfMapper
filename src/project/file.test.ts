@@ -72,3 +72,10 @@ describe('relocated', () => {
     expect(r.map((f) => f.properties.relocated)).toEqual([true, undefined, undefined]);
   });
 });
+
+test('shaped: nur boolean true bleibt', () => {
+  const p = newProject();
+  const load = (shaped: unknown) => parseProjectFile(JSON.stringify({ ...p, holes: [{ ...validHoleFixture, shaped }] })).holes![0];
+  expect(load(true).shaped).toBe(true);
+  expect(load('yes').shaped).toBeUndefined();
+});

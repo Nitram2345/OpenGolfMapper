@@ -4,7 +4,7 @@ import type { Project } from '../project/model';
 
 export type Par = 3 | 4 | 5;
 export interface Hole { id: string; number: number; par: Par; tee: LngLat; bends: LngLat[]; green: LngLat;
-  name?: string; signature?: boolean; tees?: { yellow?: LngLat; red?: LngLat } }
+  name?: string; signature?: boolean; shaped?: boolean; tees?: { yellow?: LngLat; red?: LngLat } }
 
 export const HOLE_DEFAULTS = HOLE;
 const MIN_LAST_SEGMENT_M = HOLE.minLastSegmentM; // keeps green off the last bend when bends already exceed the target length
@@ -18,6 +18,7 @@ export function newHole(p: Project, tee: LngLat, bearing: number): Hole {
 }
 
 export function setPar(h: Hole, par: Par): Hole {
+  if (h.shaped) return { ...h, par }; // user edited the geometry: keep it
   const total = HOLE_DEFAULTS.defaultLengthM[par];
   const dir = bearingDeg(h.tee, h.bends[0] ?? h.green);
   if (par === 3) return { ...h, par, bends: [], green: destination(h.tee, dir, total) };
@@ -41,10 +42,10 @@ export function addBend(h: Hole): Hole {
     if (d > best) { best = d; at = i; }
   }
   const mid: LngLat = [(pts[at][0] + pts[at + 1][0]) / 2, (pts[at][1] + pts[at + 1][1]) / 2];
-  return { ...h, bends: [...h.bends.slice(0, at), mid, ...h.bends.slice(at)] };
+  return { ...h, shaped: true, bends: [...h.bends.slice(0, at), mid, ...h.bends.slice(at)] };
 }
 
-export const removeBend = (h: Hole, index: number): Hole => ({ ...h, bends: h.bends.filter((_, i) => i !== index) });
+export const removeBend = (h: Hole, index: number): Hole => ({ ...h, shaped: true, bends: h.bends.filter((_, i) => i !== index) });
 
 /** Free number: just set. Taken by another hole: swap. Invalid: unchanged. */
 export function setHoleNumber(holes: Hole[], id: string, n: number): Hole[] {

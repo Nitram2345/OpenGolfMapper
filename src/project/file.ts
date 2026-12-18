@@ -38,7 +38,8 @@ const holeOk = (h: any) =>
   && (h.name === undefined || (typeof h.name === 'string' && h.name.length <= 60));
 
 function cleanTees(h: any) {
-  const { tees, ...rest } = h;
+  const { tees, shaped, ...base } = h;
+  const rest = shaped === true ? { ...base, shaped } : base; // non-boolean shaped is dropped
   const ok = Object.fromEntries(['yellow', 'red'].filter((k) => pointOk(tees?.[k])).map((k) => [k, tees[k]]));
   return Object.keys(ok).length ? { ...rest, tees: ok } : rest;
 }

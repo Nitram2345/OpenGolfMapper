@@ -36,3 +36,17 @@ test('Ziehen ohne Änderung erzeugt keinen Undo-Schritt', () => {
   expect(s.canUndo()).toBe(false);
   expect(s.get()).toEqual(before);
 });
+
+test('Par-Wechsel: frisches Loch formt um, bearbeitetes bleibt stabil', () => {
+  const fresh = newHole(newProject(), [13.1, 52.37], 0);
+  expect(setPar(fresh, 4).bends.length).toBe(1);
+  const edited = applyDrag(setPar(fresh, 4), 'green', 0, [13.105, 52.373]);
+  const r = setPar(edited, 5);
+  expect(r.par).toBe(5);
+  expect({ ...r, par: 4 }).toEqual(edited);
+});
+test('addBend/removeBend setzen shaped', () => {
+  const h = newHole(newProject(), [13.1, 52.37], 0);
+  expect(h.shaped).toBeUndefined();
+  expect(addBend(h).shaped).toBe(true);
+});
