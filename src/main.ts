@@ -113,7 +113,7 @@ editTool = createEditTool(store, shell, draw, map, EXISTING_CFG);
 facTool = createEditTool(store, shell, draw, map, FACILITIES_CFG);
 holeTool = createHoleTool(store, shell, map, () => selectTool('pan'));
 measureTool = createMeasureTool(map, shell, () => selectTool('pan'));
-findings = createFindingsUi(map, store, shell, () => mapLoaded, () => selectTool('findings'), () => selectTool('pan'));
+findings = createFindingsUi(map, store, shell, () => mapLoaded, () => selectTool('findings'), () => selectTool('pan'), (id) => { selectTool('hole'); holeTool.selectHole(id); });
 score = createScoreUi(store, shell);
 scorecard = createScorecardUi(store, shell);
 shell.onRules(createRulesDialog(store, shell));

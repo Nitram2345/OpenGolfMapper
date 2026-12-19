@@ -4,6 +4,8 @@ import { landingZone, lengthM, teePoints } from '../holes/geometry';
 import type { Hole } from '../holes/model';
 import type { ExistingFeature, ExistingKind, Project } from '../project/model';
 import { findingKey, type Finding } from './findings';
+import { HOLE } from '../config';
+import { t } from '../i18n/de';
 import { RULES, ruleValue } from './table';
 
 export type P = [number, number];
@@ -132,6 +134,17 @@ export function checkHoles(p: Project): Finding[] {
     const mx = ruleValue(p, 'B3MAX', `p${h.par}MaxM`);
     if (len > mx) add('B3MAX', [h.id], [h], toM(h.tee), { par: h.par, ist: Math.ceil(Math.round(len * 100) / 100), soll: mx, usual: `${lo}–${hi}` });
     else if (len < lo || len > hi) add('B3', [h.id], [h], toM(h.tee), { ist: Math.round(len), soll: `${lo}–${hi}` });
+  }
+
+  // BEND: segment distances (hints) and bend count for old/loaded holes
+  for (const { h, segs } of hs) {
+    segs.forEach((s, i) => {
+      if (i === 0) return; // tee → first bend is not limited
+      const last = i === segs.length - 1, soll = ruleValue(p, 'BEND', last ? 'lastToGreenMaxM' : 'betweenMaxM'), d = segLen(s);
+      if (d > soll) add('BEND', [h.id, last ? 'g' : `b${i}`], [h], lerp(s[0], s[1], 0.5),
+        { seg: t(last ? 'ruleBENDSegGreen' : 'ruleBENDSegBend'), ist: Math.round(d), soll });
+    });
+    if (h.bends.length > HOLE.maxBends[h.par]) add('BENDCOUNT', [h.id], [h], segs[0][1], { par: h.par, ist: h.bends.length, soll: HOLE.maxBends[h.par] });
   }
 
   // per hole × object

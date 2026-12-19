@@ -140,3 +140,25 @@ test('B3MAX: harte Höchstlänge, ersetzt gelbes B3 oberhalb', () => {
   const f = checkHoles(projWithHoles([withLength(holeAt(T, 0, 4), 450)])).find((x) => x.ruleId === 'B3MAX')!;
   expect(f.vars).toMatchObject({ ist: 450, soll: 435, usual: '280–430' });
 });
+
+import { destination as dest } from '../geo/metric';
+const bendHole = (...legs: number[]): Hole => { // tee → bends/green going north, legs in m
+  const pts = [T]; for (const l of legs) pts.push(dest(pts[pts.length - 1], 0, l));
+  return { id: 'bx', number: 1, par: 5, tee: T, bends: pts.slice(1, -1), green: pts[pts.length - 1] };
+};
+const bendF = (h: Hole, o = {}) => checkHoles({ ...projWithHoles([h]), ruleOverrides: o }).filter((x) => x.ruleId === 'BEND');
+test('BEND: letzter Knick → Grün 201 m Hinweis, 199 m nicht', () => {
+  const f = bendF(bendHole(150, 201));
+  expect(f).toHaveLength(1); expect(f[0].key).toBe(findingKey('BEND', ['bx', 'g'])); expect(f[0].vars).toMatchObject({ ist: 201, soll: 200 });
+  expect(bendF(bendHole(150, 199))).toHaveLength(0);
+});
+test('BEND: Knick → Knick 221 m Hinweis, 219 m nicht; Override ändert Limit', () => {
+  const f = bendF(bendHole(100, 221, 100));
+  expect(f.map((x) => x.key)).toEqual([findingKey('BEND', ['bx', 'b1'])]);
+  expect(bendF(bendHole(100, 219, 100))).toHaveLength(0);
+  expect(bendF(bendHole(100, 221, 100), { 'BEND.betweenMaxM': 230 })).toHaveLength(0);
+});
+test('BENDCOUNT: Par 3 mit Knick → Hinweis', () => {
+  const h = { ...bendHole(100, 100), par: 3 as const };
+  expect(checkHoles(projWithHoles([h])).some((x) => x.ruleId === 'BENDCOUNT')).toBe(true);
+});

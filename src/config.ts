@@ -12,6 +12,7 @@ export const RULE_DEFAULTS: Record<string, Record<string, number>> = {
   C5: { minM: 25 },
   B14: { freeM: 30 },
   B4: { axisM: 25, mastM: 27 },
+  BEND: { lastToGreenMaxM: 200, betweenMaxM: 220 },
   B12: { afterTeeM: 100, beforeGreenM: 30 },
   C17: { minM: 8 },
   C18: { extraM: 8, widthM: 2 },
@@ -37,6 +38,7 @@ export const RULE_DEFAULTS: Record<string, Record<string, number>> = {
 /** Bahn-Geometrie / hole geometry (m) */
 export const HOLE = {
   defaultLengthM: { 3: 170, 4: 360, 5: 500 } as Record<3 | 4 | 5, number>, // Standardlänge je Par
+  maxBends: { 3: 0, 4: 1, 5: 2 } as Record<3 | 4 | 5, number>, // Knicke je Par (höchstens)
   bendAtM: 220, // Knick bei Par 4/5 nach so vielen m
   minLastSegmentM: 20, // letztes Segment mindestens (Grün nicht auf dem Knick)
   teeOffsetsM: { 3: [0, 10, 25], 4: [0, 25, 60], 5: [0, 25, 60] } as Record<3 | 4 | 5, number[]>, // Abschläge hinter dem Tee

@@ -212,6 +212,8 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
       el.replaceChildren();
     },
     selected: () => selected,
+    /** Select a hole (tool must be entered) and ease the map to it. */
+    selectHole(id: string) { const h = holes().find((x) => x.id === id); if (!h) return; select(id); map.easeTo({ center: h.tee, zoom: Math.max(map.getZoom(), 16) }); },
     isGestureActive: () => gesture !== null,
   };
 }

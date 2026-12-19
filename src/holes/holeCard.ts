@@ -7,7 +7,7 @@ import type { Store } from '../state/store';
 import { lengthM } from './geometry';
 import { teeLengths } from './scorecard';
 import { HOLE_NUMBER_MAX } from '../config';
-import { addBend, deleteHole, moveHoleNumber, removeBend, setHoleNumber, setPar, type Hole, type Par } from './model';
+import { addBendAuto, canAddBend, deleteHole, parAllowed, moveHoleNumber, removeBend, setHoleNumber, setPar, type Hole, type Par } from './model';
 
 export const holeSummary = (holes: Hole[]) => ({
   count: holes.length,
@@ -36,7 +36,11 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     const tl = teeLengths(h), tees = document.createElement('p'), r = Math.round;
     tees.textContent = t('holeTees', { w: r(tl.white), y: r(tl.yellow), r: r(tl.red) });
     const pars = document.createElement('div');
-    ([3, 4, 5] as Par[]).forEach((par) => pars.append(btn(`Par ${par}`, () => edit(h.id, (x) => setPar(x, par)), h.par === par)));
+    ([3, 4, 5] as Par[]).forEach((par) => {
+      const b = btn(`Par ${par}`, () => edit(h.id, (x) => setPar(x, par)), h.par === par);
+      if (!parAllowed(h, par)) { b.disabled = true; b.title = t('holeParNeedsNoBend'); }
+      pars.append(b);
+    });
     const name = document.createElement('input');
     name.maxLength = 60; name.value = h.name ?? ''; name.placeholder = t('holeName'); name.setAttribute('aria-label', t('holeName'));
     name.onchange = () => { // the caller skips re-rendering for this change: a rebuild would swallow the tap that caused the blur
@@ -69,7 +73,7 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     if (feats.length && !h.signature) { const hint = document.createElement('p'); hint.textContent = t('featCandidate'); chips.append(hint); }
     el.append(title, tees, chips, pars, name, numLbl, sig,
       ...(h.tees ? [btn(t('holeTeesReset'), () => edit(h.id, ({ tees: _t, ...x }) => x))] : []),
-      btn(t('holeBendAdd'), () => edit(h.id, addBend)),
+      Object.assign(btn(t('holeBendAdd'), () => edit(h.id, addBendAuto)), { disabled: !canAddBend(h) }),
       btn(t('holeBendRemove'), () => edit(h.id, (x) => (x.bends.length ? removeBend(x, x.bends.length - 1) : x))),
       btn(t('holeNumUp'), num(-1)), btn(t('holeNumDown'), num(1)),
       btn(t('holeAlign'), () => map.easeTo({ bearing: bearingDeg(h.tee, h.green) })),

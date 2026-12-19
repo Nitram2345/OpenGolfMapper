@@ -26,7 +26,7 @@ function ensureLayers(map: maplibregl.Map, open: Finding[]): void {
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', props: Partial<HTMLElementTagNameMap[K]> = {}): HTMLElementTagNameMap[K] =>
   Object.assign(document.createElement(tag), { textContent: text }, props);
 
-export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, shell: Shell, isMapReady: () => boolean, selectFindings: () => void, leaveFindings: () => void): { refresh(): void; setMarkersHidden(h: boolean): void; setPanelActive(on: boolean): void } {
+export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, shell: Shell, isMapReady: () => boolean, selectFindings: () => void, leaveFindings: () => void, activateHole: (id: string) => void): { refresh(): void; setMarkersHidden(h: boolean): void; setPanelActive(on: boolean): void } {
   let all: Finding[] = [];
   const split = () => splitFindings(all, store.get().ignored ?? []);
   const msg = (f: Finding) => t(f.messageKey as Parameters<typeof t>[0], f.vars);
@@ -73,6 +73,7 @@ export function createFindingsUi(map: maplibregl.Map, store: Store<Project>, she
           const vars = ruleVars(store.get(), rule.id);
           li.append(el('p', t(rule.reasonKey as never, vars)));
           if (rule.noteKey) li.append(el('p', t(rule.noteKey as never, vars)));
+          if (f.holeIds.length) li.append(el('button', t('holeActivate'), { onclick: () => { if (dlg.open) dlg.close(); activateHole(f.holeIds[0]); } }));
           if (isIgnored) li.append(el('button', t('findingsRecheck'), { onclick: () => store.set((p) => unignoreFinding(p, f.key)) }));
           else if (rule.ignorable === false) li.append(el('p', t('findingsHard')));
           else if (ignoring === f.key) li.append(chooser(f));

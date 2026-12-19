@@ -8,6 +8,8 @@ const r = (id: string, severity: 'warn' | 'hard' = 'warn', noteKey?: string): Ru
   ({ id, titleKey: `rule${id}Title`, reasonKey: `rule${id}Reason`, values: RULE_DEFAULTS[id] ?? {}, severity, ...(noteKey && { noteKey }) });
 
 export const RULES: RuleDef[] = [
+  r('BEND'),
+  r('BENDCOUNT'),
   r('B3'),
   { ...r('B3MAX', 'hard'), ignorable: false },
   r('C1'),

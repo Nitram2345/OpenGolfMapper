@@ -45,6 +45,18 @@ export function addBend(h: Hole): Hole {
   return { ...h, shaped: true, bends: [...h.bends.slice(0, at), mid, ...h.bends.slice(at)] };
 }
 
+const PARS: Par[] = [3, 4, 5];
+export const canAddBend = (h: Hole): boolean => h.bends.length < HOLE.maxBends[5];
+/** Par fits the bend count (a par 3 cannot have bends). */
+export const parAllowed = (h: Hole, par: Par): boolean => HOLE.maxBends[par] >= h.bends.length;
+/** Adds a bend; raises par (number only, geometry stays) to the smallest par that allows the new bend count. */
+export function addBendAuto(h: Hole): Hole {
+  if (!canAddBend(h)) return h;
+  const g = addBend(h);
+  const par = PARS.find((q) => HOLE.maxBends[q] >= g.bends.length)!;
+  return par > g.par ? { ...g, par } : g;
+}
+
 export const removeBend = (h: Hole, index: number): Hole => ({ ...h, shaped: true, bends: h.bends.filter((_, i) => i !== index) });
 
 /** Free number: just set. Taken by another hole: swap. Invalid: unchanged. */

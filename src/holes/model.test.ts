@@ -38,3 +38,14 @@ test('deleteHole keeps numbers; numbers stay unique over ops', () => {
   expect(unique(hs)).toBe(true);
   expect(hs).toHaveLength(3);
 });
+
+import { addBendAuto, canAddBend, parAllowed } from './model';
+test('addBendAuto: Par 3→4→5 ohne Geometrie zu ändern, bei 2 Knicken gesperrt', () => {
+  const h0 = newHole(newProject(), tee, 0);
+  const h1 = addBendAuto(h0), h2 = addBendAuto(h1);
+  expect([h1.par, h1.bends.length, h2.par, h2.bends.length]).toEqual([4, 1, 5, 2]);
+  expect(h2.tee).toEqual(h0.tee); expect(h2.green).toEqual(h0.green);
+  expect(canAddBend(h2)).toBe(false); expect(addBendAuto(h2)).toBe(h2);
+  expect([3, 4, 5].map((p) => parAllowed(h2, p as 3 | 4 | 5))).toEqual([false, false, true]);
+  expect(parAllowed(h0, 3)).toBe(true);
+});
