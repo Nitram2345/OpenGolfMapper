@@ -87,7 +87,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     if (!(e.target as Element).closest?.('.maplibregl-canvas-container')) return;
     if (e instanceof TouchEvent ? e.touches.length === 1 : (e as MouseEvent).button === 0 && !(e as MouseEvent).ctrlKey) e.stopPropagation();
   };
-  // Mouse pan (MapLibre's is left-button only, which belongs to the tool here): middle button or Space + left drag.
+  // Space + left drag pans (left button belongs to the tool; middle-button pan is global, see createMap).
   let space = false, pan: { x: number; y: number; id: number } | null = null;
   const key = (e: KeyboardEvent) => {
     if (e.code !== 'Space') return;
@@ -95,7 +95,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     if (!(e.target as Element).closest?.('input,textarea,button,select,a,summary,[contenteditable],[tabindex],[role=button]')) { space = true; e.preventDefault(); }
   };
   const panDown = (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse' || !(e.button === 1 || (e.button === 0 && space))) return false;
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !space) return false;
     e.preventDefault();
     cancel();
     pan = { x: e.clientX, y: e.clientY, id: e.pointerId };
