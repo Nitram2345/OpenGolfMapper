@@ -10,6 +10,8 @@ const r = (id: string, severity: 'warn' | 'hard' = 'warn', noteKey?: string): Ru
 export const RULES: RuleDef[] = [
   r('BEND'),
   r('BENDCOUNT'),
+  r('BENDANG'),
+  r('BENDANGMAX', 'hard'),
   r('B3'),
   { ...r('B3MAX', 'hard'), ignorable: false },
   r('C1'),

@@ -145,6 +145,15 @@ export function checkHoles(p: Project): Finding[] {
         { seg: t(last ? 'ruleBENDSegGreen' : 'ruleBENDSegBend'), ist: Math.round(d), soll });
     });
     if (h.bends.length > HOLE.maxBends[h.par]) add('BENDCOUNT', [h.id], [h], segs[0][1], { par: h.par, ist: h.bends.length, soll: HOLE.maxBends[h.par] });
+    // BENDANG: direction change per bend; above BENDANGMAX the red error replaces the hint
+    const warnDeg = ruleValue(p, 'BENDANG', 'maxDeg'), errDeg = ruleValue(p, 'BENDANGMAX', 'maxDeg');
+    for (let i = 1; i < segs.length; i++) {
+      const [a, b] = [segs[i - 1], segs[i]];
+      const d = Math.abs(Math.atan2(b[1][1] - b[0][1], b[1][0] - b[0][0]) - Math.atan2(a[1][1] - a[0][1], a[1][0] - a[0][0])) * 180 / Math.PI;
+      const deg = Math.round(d > 180 ? 360 - d : d);
+      if (deg > errDeg) add('BENDANGMAX', [h.id, `b${i}`], [h], b[0], { ist: deg, soll: errDeg });
+      else if (deg > warnDeg) add('BENDANG', [h.id, `b${i}`], [h], b[0], { ist: deg, soll: warnDeg });
+    }
   }
 
   // per hole × object

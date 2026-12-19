@@ -13,6 +13,8 @@ export const RULE_DEFAULTS: Record<string, Record<string, number>> = {
   B14: { freeM: 30 },
   B4: { axisM: 25, mastM: 27 },
   BEND: { lastToGreenMaxM: 200, betweenMaxM: 220 },
+  BENDANG: { maxDeg: 100 }, // Knickwinkel: darüber Hinweis
+  BENDANGMAX: { maxDeg: 120 }, // darüber Fehler (rot)
   B12: { afterTeeM: 100, beforeGreenM: 30 },
   C17: { minM: 8 },
   C18: { extraM: 8, widthM: 2 },

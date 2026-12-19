@@ -171,3 +171,12 @@ test('Standard-Par 4/5 ohne BEND/BENDCOUNT-Hinweis', async () => {
     expect(checkHoles(projWithHoles([h])).filter((x) => x.ruleId.startsWith('BEND'))).toEqual([]);
   }
 });
+
+test('BENDANG: >100° Hinweis, >120° Fehler (ersetzt Hinweis)', () => {
+  const ang = (deg: number) => { const b = dest(T, 0, 200);
+    const h: Hole = { id: 'ba', number: 1, par: 4, tee: T, bends: [b], green: dest(b, deg, 150) };
+    return checkHoles(projWithHoles([h])).filter((x) => x.ruleId.startsWith('BENDANG')).map((x) => `${x.ruleId}:${x.severity}:${x.vars.ist}`); };
+  expect(ang(90)).toEqual([]);
+  expect(ang(110)).toEqual(['BENDANG:warn:110']);
+  expect(ang(-130)).toEqual(['BENDANGMAX:hard:130']);
+});
