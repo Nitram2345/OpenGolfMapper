@@ -41,7 +41,7 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     const lz = h.par > 3 && landingZone(h) ? pointAtM(h, (HOLE.landingM[0] + Math.min(HOLE.landingM[1], lengthM(h))) / 2) : null;
     void Promise.all([...teePoints(h), h.green, ...(lz ? [lz] : [])].map(elevationM)).then(([w, y, rd, g, l]) => {
       const m = (v: number | null | undefined) => (v == null ? '–' : String(r(v)));
-      const d = (v: number | null) => (v == null || g == null ? '–' : `${r(v - g) > 0 ? '+' : ''}${r(v - g)}`);
+      const d = (v: number | null) => (v == null || g == null ? '–' : `${r(g - v) > 0 ? '+' : ''}${r(g - v)}`); // play direction tee → green: + = uphill
       const line = (s: string, title?: string) => Object.assign(document.createElement('p'), { textContent: s, ...(title && { title }) });
       heights.replaceChildren(line(t('holeHeight', { w: m(w), y: m(y), r: m(rd) })),
         line(lz ? t('holeHeightLzGreen', { l: m(l), g: m(g) }) : t('holeHeightGreen', { g: m(g) })),

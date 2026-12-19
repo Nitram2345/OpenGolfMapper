@@ -1,4 +1,4 @@
-﻿import { expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { terrarium, tileXY } from './elevation';
 
 test('Terrarium-Dekodierung und Kachel-Koordinaten', () => {

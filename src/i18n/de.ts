@@ -12,7 +12,7 @@ export const de = {
   cardEmpty: 'Noch keine Löcher.', holeTees: 'Weiß {w} · Gelb {y} · Rot {r} m',
   holeHeightLoading: 'Höhe: …', holeHeight: 'Höhe: Weiß {w} · Gelb {y} · Rot {r} m ü. NN',
   holeHeightLzGreen: 'Landezone {l} · Grün {g} m ü. NN', holeHeightGreen: 'Grün {g} m ü. NN',
-  holeHeightDiff: 'Höhendiff. ggü. Grün: Weiß {w} · Gelb {y} · Rot {r} m', holeHeightDiffHint: '+ = Abschlag liegt höher als das Grün (bergab)',
+  holeHeightDiff: 'Höhendiff. ggü. Grün: Weiß {w} · Gelb {y} · Rot {r} m', holeHeightDiffHint: '+ = Grün liegt höher als der Abschlag (bergauf)',
   holeTeesReset: 'Abschläge zurücksetzen',
   toolPan: 'Karte', toolFindings: 'Hinweise', toolScore: 'Bewertung',
   scoreTitle: 'Bewertung', scoreTotal: '{pts} von {max} Punkten', scoreNoHoles: 'Noch keine Löcher.',
