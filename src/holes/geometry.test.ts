@@ -22,9 +22,15 @@ test('setPar 4 → 360 m mit Knick bei 220 m, Par 3 → ohne Knick', () => {
 test('setPar mit vorhandenem Knick behält Knicke, Länge = Standard', () => {
   const h = { ...setPar(newHole(newProject(), tee, 0), 4) };
   h.bends = [destination(h.tee, 0, 200)]; h.green = destination(h.bends[0], 90, 150);
-  const h5 = setPar(h, 5);
-  expect(h5.bends).toEqual(h.bends); expect(lengthM(h5)).toBeCloseTo(500, 0);
-  expect(bearingDeg(h5.bends[0], h5.green)).toBeCloseTo(90, 0);
+  const h4 = setPar(h, 4);
+  expect(h4.bends).toEqual(h.bends); expect(lengthM(h4)).toBeCloseTo(360, 0);
+  expect(bearingDeg(h4.bends[0], h4.green)).toBeCloseTo(90, 0);
+});
+test('Standard-Par 5: 2 Knicke bei 220/440 m, 500 m; zurück auf Par 4/3', () => {
+  const h5 = setPar(newHole(newProject(), tee, 0), 5);
+  expect(h5.bends).toHaveLength(2); expect(lengthM(h5)).toBeCloseTo(500, 0);
+  expect(distM(h5.bends[0], h5.bends[1])).toBeCloseTo(220, 0);
+  expect(setPar(h5, 4).bends).toHaveLength(1); expect(setPar(h5, 3).bends).toHaveLength(0);
 });
 test('Dogleg: Länge folgt den Knicken', () => {
   const h = { ...setPar(newHole(newProject(), tee, 0), 4) };

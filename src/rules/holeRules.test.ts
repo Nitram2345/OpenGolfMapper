@@ -162,3 +162,12 @@ test('BENDCOUNT: Par 3 mit Knick → Hinweis', () => {
   const h = { ...bendHole(100, 100), par: 3 as const };
   expect(checkHoles(projWithHoles([h])).some((x) => x.ruleId === 'BENDCOUNT')).toBe(true);
 });
+
+test('Standard-Par 4/5 ohne BEND/BENDCOUNT-Hinweis', async () => {
+  const { newHole, setPar } = await import('../holes/model');
+  const { newProject } = await import('../project/model');
+  for (const par of [4, 5] as const) {
+    const h = setPar(newHole(newProject(), T, 0), par);
+    expect(checkHoles(projWithHoles([h])).filter((x) => x.ruleId.startsWith('BEND'))).toEqual([]);
+  }
+});

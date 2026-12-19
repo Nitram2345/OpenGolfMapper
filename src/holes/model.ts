@@ -19,12 +19,11 @@ export function newHole(p: Project, tee: LngLat, bearing: number): Hole {
 
 export function setPar(h: Hole, par: Par): Hole {
   if (h.shaped) return { ...h, par }; // user edited the geometry: keep it
-  const total = HOLE_DEFAULTS.defaultLengthM[par];
-  const dir = bearingDeg(h.tee, h.bends[0] ?? h.green);
-  if (par === 3) return { ...h, par, bends: [], green: destination(h.tee, dir, total) };
-  if (!h.bends.length) {
-    const bend = destination(h.tee, dir, HOLE_DEFAULTS.bendAtM);
-    return { ...h, par, bends: [bend], green: destination(bend, dir, total - HOLE_DEFAULTS.bendAtM) };
+  const total = HOLE_DEFAULTS.defaultLengthM[par], n = HOLE.maxBends[par];
+  if (!n || h.bends.length !== n) { // untouched: straight default, par's bends every bendAtM (par 5: 220/440, green 500)
+    const dir = bearingDeg(h.tee, h.bends[0] ?? h.green);
+    const bends = Array.from({ length: n }, (_, i) => destination(h.tee, dir, HOLE.bendAtM * (i + 1)));
+    return { ...h, par, bends, green: destination(h.tee, dir, total) };
   }
   const pts = [h.tee, ...h.bends];
   const used = pts.slice(1).reduce((s, p, i) => s + distM(pts[i], p), 0);
@@ -48,7 +47,7 @@ export function addBend(h: Hole): Hole {
 const PARS: Par[] = [3, 4, 5];
 export const canAddBend = (h: Hole): boolean => h.bends.length < HOLE.maxBends[5];
 /** Par fits the bend count (a par 3 cannot have bends). */
-export const parAllowed = (h: Hole, par: Par): boolean => HOLE.maxBends[par] >= h.bends.length;
+export const parAllowed = (h: Hole, par: Par): boolean => !h.shaped || HOLE.maxBends[par] >= h.bends.length; // untouched holes reshape
 /** Adds a bend; raises par (number only, geometry stays) to the smallest par that allows the new bend count. */
 export function addBendAuto(h: Hole): Hole {
   if (!canAddBend(h)) return h;

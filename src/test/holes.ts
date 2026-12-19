@@ -21,7 +21,8 @@ export function holeAt(tee: LngLat, bearing: number, par: Par): Hole {
 /** Moves the green along the last segment so the total length is m. */
 export function withLength(h: Hole, m: number): Hole {
   const last = h.bends[h.bends.length - 1] ?? h.tee;
-  const before = h.bends.length ? distM(h.tee, h.bends[0]) : 0; // single bend only
+  const pts = [h.tee, ...h.bends];
+  const before = pts.slice(1).reduce((s, p, i) => s + distM(pts[i], p), 0);
   return { ...h, green: destination(last, bearingDeg(last, h.green), m - before) };
 }
 
