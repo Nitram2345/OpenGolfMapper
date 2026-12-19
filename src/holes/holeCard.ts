@@ -4,9 +4,10 @@ import { t } from '../i18n/de';
 import { bearingDeg } from '../geo/metric';
 import type { Project } from '../project/model';
 import type { Store } from '../state/store';
-import { lengthM } from './geometry';
+import { landingZone, lengthM, pointAtM, teePoints } from './geometry';
 import { teeLengths } from './scorecard';
-import { HOLE_NUMBER_MAX } from '../config';
+import { HOLE, HOLE_NUMBER_MAX } from '../config';
+import { elevationM } from '../map/elevation';
 import { addBendAuto, canAddBend, deleteHole, parAllowed, moveHoleNumber, removeBend, setHoleNumber, setPar, type Hole, type Par } from './model';
 
 export const holeSummary = (holes: Hole[]) => ({
@@ -35,6 +36,17 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     title.textContent = `${t('holeTitle', { n: h.number })} · ${Math.round(lengthM(h))} m`;
     const tl = teeLengths(h), tees = document.createElement('p'), r = Math.round;
     tees.textContent = t('holeTees', { w: r(tl.white), y: r(tl.yellow), r: r(tl.red) });
+    const heights = document.createElement('div'); // filled when the terrain tiles arrive; a re-render detaches the old one, so late results land nowhere
+    heights.textContent = t('holeHeightLoading');
+    const lz = h.par > 3 && landingZone(h) ? pointAtM(h, (HOLE.landingM[0] + Math.min(HOLE.landingM[1], lengthM(h))) / 2) : null;
+    void Promise.all([...teePoints(h), h.green, ...(lz ? [lz] : [])].map(elevationM)).then(([w, y, rd, g, l]) => {
+      const m = (v: number | null | undefined) => (v == null ? '–' : String(r(v)));
+      const d = (v: number | null) => (v == null || g == null ? '–' : `${r(v - g) > 0 ? '+' : ''}${r(v - g)}`);
+      const line = (s: string, title?: string) => Object.assign(document.createElement('p'), { textContent: s, ...(title && { title }) });
+      heights.replaceChildren(line(t('holeHeight', { w: m(w), y: m(y), r: m(rd) })),
+        line(lz ? t('holeHeightLzGreen', { l: m(l), g: m(g) }) : t('holeHeightGreen', { g: m(g) })),
+        line(t('holeHeightDiff', { w: d(w), y: d(y), r: d(rd) }), t('holeHeightDiffHint')));
+    });
     const pars = document.createElement('div');
     ([3, 4, 5] as Par[]).forEach((par) => {
       const b = btn(`Par ${par}`, () => edit(h.id, (x) => setPar(x, par)), h.par === par);
@@ -71,7 +83,7 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
       chips.append(c);
     }
     if (feats.length && !h.signature) { const hint = document.createElement('p'); hint.textContent = t('featCandidate'); chips.append(hint); }
-    el.append(title, tees, chips, pars, name, numLbl, sig,
+    el.append(title, tees, heights, chips, pars, name, numLbl, sig,
       ...(h.tees ? [btn(t('holeTeesReset'), () => edit(h.id, ({ tees: _t, ...x }) => x))] : []),
       Object.assign(btn(t('holeBendAdd'), () => edit(h.id, addBendAuto)), { disabled: !canAddBend(h) }),
       btn(t('holeBendRemove'), () => edit(h.id, (x) => (x.bends.length ? removeBend(x, x.bends.length - 1) : x))),

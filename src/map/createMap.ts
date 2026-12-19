@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre resolves its worker relative to its own module URL; Vite's dep
 // pre-bundling and production build don't copy that file, so hand it over explicitly.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { TERRAIN } from '../config';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -20,10 +21,10 @@ export function createMap(container: HTMLElement): maplibregl.Map {
   map.on('load', () => {
     map.addSource('terrain', {
       type: 'raster-dem',
-      tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+      tiles: [TERRAIN.tiles],
       encoding: 'terrarium',
       tileSize: 256,
-      maxzoom: 15,
+      maxzoom: TERRAIN.maxzoom,
       attribution: 'Terrain: AWS Terrain Tiles',
     });
     map.addLayer({ id: 'hillshade', type: 'hillshade', source: 'terrain' });

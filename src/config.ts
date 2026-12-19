@@ -94,6 +94,8 @@ export const SITE = {
 
 /** OSM-Laden / loading */
 export const OSM = { maxLoadHa: 2000, bboxMarginM: 100 };
+/** Höhenkacheln (Terrarium-PNG, 256 px) für Hangschattierung und Höhenangaben. */
+export const TERRAIN = { tiles: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', maxzoom: 15 };
 
 /** Verzögerung bis Prüfungen/Site-Check neu laufen (ms) */
 export const DEBOUNCE_MS = 300;
