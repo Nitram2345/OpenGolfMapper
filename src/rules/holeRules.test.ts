@@ -18,10 +18,13 @@ test('C6: kreuzende Spiellinien → hart', () => {
   const a = holeAt(T, 0, 4), b = holeAt(destination(T, 45, 150), 270, 4);
   expect(checkHoles(projWithHoles([a, b])).some((x) => x.ruleId === 'C6' && x.severity === 'hard')).toBe(true);
 });
-test('C1: parallele Bahnen 40 m auseinander → Hinweis, 70 m → keiner', () => {
-  const a = holeAt(T, 0, 4);
-  expect(checkHoles(projWithHoles([a, holeAt(destination(T, 90, 40), 0, 4)])).some((x) => x.ruleId === 'C1')).toBe(true);
-  expect(checkHoles(projWithHoles([a, holeAt(destination(T, 90, 70), 0, 4)])).some((x) => x.ruleId === 'C1')).toBe(false);
+test('C1: parallele Bahnen 40 m auseinander → Hinweis, 80 m → keiner; Freizeitplatz 50 m → keiner', () => {
+  const a = holeAt(T, 0, 4), c1 = (m: number, courseClass?: 'leisure' | 'champ') =>
+    checkHoles({ ...projWithHoles([a, holeAt(destination(T, 90, m), 0, 4)]), courseClass }).some((x) => x.ruleId === 'C1');
+  expect(c1(40)).toBe(true);
+  expect(c1(80)).toBe(false);
+  expect(c1(50, 'leisure')).toBe(false);
+  expect(c1(50, 'champ')).toBe(true);
 });
 test('B14: öffentlicher Weg 20 m vor Abschlag erlaubt, bei 150 m hart', () => {
   const h = holeAt(T, 0, 4);
@@ -123,7 +126,9 @@ test('findingKey sortiert Kopie, ruleValue Standard und Override', () => {
   const ids = ['b', 'a'];
   expect(findingKey('R', ids)).toBe('R:a+b'); expect(ids).toEqual(['b', 'a']);
   const p = projWithHoles([]);
-  expect(ruleValue(p, 'C1', 'minM')).toBe(60);
+  expect(ruleValue(p, 'C1', 'minM')).toBe(70);
+  expect(ruleValue({ ...p, courseClass: 'leisure' }, 'C1', 'minM')).toBe(40);
+  expect(ruleValue({ ...p, courseClass: 'leisure', ruleOverrides: { 'C1.minM': 50 } }, 'C1', 'minM')).toBe(50); // override beats class
   expect(ruleValue({ ...p, ruleOverrides: { 'C1.minM': 50 } }, 'C1', 'minM')).toBe(50);
 });
 test('Prefilter deckt Grünradius und Override ab: C17 bei 120 m Grenze, Wald 110 m vom Grünzentrum', () => {

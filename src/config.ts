@@ -5,7 +5,7 @@
 export const RULE_DEFAULTS: Record<string, Record<string, number>> = {
   B3: { p3Min: 130, p3Max: 230, p4Min: 280, p4Max: 430, p5Min: 450, p5Max: 560 },
   B3MAX: { p3MaxM: 235, p4MaxM: 435, p5MaxM: 575 },
-  C1: { minM: 60, skipM: 60 },
+  C1: { minM: 70, skipM: 60 },
   C2: { minM: 70 },
   C3: { minM: 50 },
   C4: { minM: 30 },
@@ -92,6 +92,15 @@ export const SITE = {
   defaultPathWidthM: 3,
 };
 
+/** Platzkategorie / course class */
+export type CourseClass = 'intl' | 'champ' | 'leisure';
+export const COURSE_CLASSES: CourseClass[] = ['intl', 'champ', 'leisure'];
+/** Platzkategorie überschreibt RULE_DEFAULTS (intl = Defaults). C1 = Bahnabstand 70/55/40; C2–C5 im gleichen Verhältnis, auf 5 m gerundet. */
+export const COURSE_CLASS_RULES: Record<CourseClass, Record<string, number>> = {
+  intl: {},
+  champ: { 'C1.minM': 55, 'C2.minM': 55, 'C3.minM': 40, 'C4.minM': 25, 'C5.minM': 20 },
+  leisure: { 'C1.minM': 40, 'C2.minM': 40, 'C3.minM': 30, 'C4.minM': 15, 'C5.minM': 15 },
+};
 /** OSM-Laden / loading */
 export const OSM = { maxLoadHa: 2000, bboxMarginM: 100 };
 /** Höhenkacheln (Terrarium-PNG, 256 px) für Hangschattierung und Höhenangaben. */

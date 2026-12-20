@@ -8,7 +8,7 @@ test('Override setzen/zurücksetzen, ungültig ignoriert', () => {
   let p = setRuleOverride(newProject(), 'C1.minM', 50); expect(ruleValue(p, 'C1', 'minM')).toBe(50);
   p = setRuleOverride(p, 'C1.minM', -3); expect(ruleValue(p, 'C1', 'minM')).toBe(50);
   p = setRuleOverride(p, 'C1.minM', NaN); expect(ruleValue(p, 'C1', 'minM')).toBe(50);
-  p = setRuleOverride(p, 'C1.minM', null); expect(ruleValue(p, 'C1', 'minM')).toBe(60);
+  p = setRuleOverride(p, 'C1.minM', null); expect(ruleValue(p, 'C1', 'minM')).toBe(70);
   expect(p.ruleOverrides).toEqual({});
 });
 

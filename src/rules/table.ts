@@ -1,4 +1,4 @@
-import { RULE_DEFAULTS } from '../config';
+import { COURSE_CLASS_RULES, RULE_DEFAULTS } from '../config';
 import type { Project } from '../project/model';
 
 export interface RuleDef { id: string; titleKey: string; values: Record<string, number>; severity: 'warn' | 'hard';
@@ -45,8 +45,12 @@ export const RULES: RuleDef[] = [
   r('B15'),
 ];
 
+/** Default for the project's course class (class table over RULE_DEFAULTS), before per-project overrides. */
+export function classDefault(p: Project, ruleId: string, key: string): number {
+  return COURSE_CLASS_RULES[p.courseClass ?? 'intl'][`${ruleId}.${key}`] ?? RULES.find((x) => x.id === ruleId)!.values[key];
+}
 export function ruleValue(p: Project, ruleId: string, key: string): number {
-  return p.ruleOverrides?.[`${ruleId}.${key}`] ?? RULES.find((x) => x.id === ruleId)!.values[key];
+  return p.ruleOverrides?.[`${ruleId}.${key}`] ?? classDefault(p, ruleId, key);
 }
 
 const num = (n: number): string | number => (n >= 1000 ? n.toLocaleString('de-DE') : n);

@@ -1,4 +1,5 @@
 import { t } from '../i18n/de';
+import { COURSE_CLASSES, type CourseClass } from '../config';
 import { FACILITY_SHAPE, type Project } from './model';
 
 export class ProjectFileError extends Error {}
@@ -68,6 +69,7 @@ export function validateProject(o: any): Project {
   if (o.ruleOverrides && typeof o.ruleOverrides === 'object' && !Array.isArray(o.ruleOverrides)) {
     out.ruleOverrides = Object.fromEntries(Object.entries(o.ruleOverrides).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0)) as Record<string, number>;
   } else delete out.ruleOverrides;
+  if (!COURSE_CLASSES.includes(o.courseClass as CourseClass)) delete out.courseClass;
   return out;
 }
 

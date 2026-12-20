@@ -1,4 +1,4 @@
-import { DEBOUNCE_MS } from '../config';
+import { COURSE_CLASSES, DEBOUNCE_MS, type CourseClass } from '../config';
 import { t } from '../i18n/de';
 import type { Project, Target } from '../project/model';
 import type { Store } from '../state/store';
@@ -37,6 +37,9 @@ export function createSitePanel(store: Store<Project>, shell: Shell) {
       <span>${t('checkNet')}: ${check.netHa.toFixed(1)} ha</span>
       <span>${t('checkForest')}: ${check.forestHa.toFixed(1)} ha</span>
       <span>${t('checkCorridor')}: ${Math.round(check.longestCorridorM)} m</span></section>
+      <h3>${t('classTitle')} <button class="info" aria-expanded="false" aria-label="${t('classInfoLabel')}">ⓘ</button></h3>
+      <p class="class-info" hidden>${t('classInfo')}</p>
+      <div>${COURSE_CLASSES.map((c) => `<button data-class="${c}" aria-pressed="${(store.get().courseClass ?? 'intl') === c}">${t(`class_${c}`)}</button>`).join(' ')}</div>
       <h3>${t('checkTargets')}</h3>
       ${rated.map((r, i) => `<div><button data-target="${i}" aria-pressed="${r.tg === sel?.tg}">${ICON[r.light]} ${t(r.tg.profile === 'par3' ? 'targetPar3' : 'targetStandard', { n: r.tg.holes })}</button>
         <small>${r.reasons.join(' ')}</small></div>`).join('')}
@@ -45,6 +48,12 @@ export function createSitePanel(store: Store<Project>, shell: Shell) {
       const tg = TARGETS[Number(b.dataset.target)];
       store.set((p) => ({ ...p, target: tg, updatedAt: new Date().toISOString() }));
     }));
+    host.querySelectorAll<HTMLElement>('[data-class]').forEach((b) => (b.onclick = () => {
+      const c = b.dataset.class as CourseClass;
+      store.set((p) => ({ ...p, courseClass: c === 'intl' ? undefined : c, updatedAt: new Date().toISOString() }));
+    }));
+    const info = host.querySelector<HTMLButtonElement>('button.info')!, txt = host.querySelector<HTMLElement>('.class-info')!;
+    info.onclick = () => { txt.hidden = !txt.hidden; info.setAttribute('aria-expanded', String(!txt.hidden)); };
   }
   const recompute = () => { check = checkSite(store.get()); render(); };
   const schedule = () => { clearTimeout(timer); timer = setTimeout(recompute, DEBOUNCE_MS); };
