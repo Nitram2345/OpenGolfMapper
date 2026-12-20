@@ -107,7 +107,7 @@ const store = createStore<Project>(newProject());
 // a drag preview must not reach the undo/redo stacks
 shell.onUndo(() => !holeTool?.isGestureActive() && store.undo());
 shell.onRedo(() => !holeTool?.isGestureActive() && store.redo());
-const draw = createDrawController(map);
+const draw = createDrawController(map, shell.setReadout);
 siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell));
 editTool = createEditTool(store, shell, draw, map, EXISTING_CFG);
 facTool = createEditTool(store, shell, draw, map, FACILITIES_CFG);

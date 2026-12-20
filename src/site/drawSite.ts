@@ -2,6 +2,8 @@ import type * as maplibregl from 'maplibre-gl';
 import { TerraDraw, TerraDrawLineStringMode, TerraDrawPointMode, TerraDrawPolygonMode, TerraDrawSelectMode } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import type { Project } from '../project/model';
+import { t } from '../i18n/de';
+import { clearSpan, drawingSegment, showSpan } from '../map/readout';
 
 type SitePoly = GeoJSON.Feature<GeoJSON.Polygon, { id: string }>;
 const touch = (p: Project, site: SitePoly[]): Project => ({ ...p, site, updatedAt: new Date().toISOString() });
@@ -25,7 +27,7 @@ export interface DrawController {
   stop(): void;
 }
 
-export function createDrawController(map: maplibregl.Map): DrawController {
+export function createDrawController(map: maplibregl.Map, setReadout: (s: string | null) => void = () => {}): DrawController {
   const polygon = new TerraDrawPolygonMode({ keyEvents: { finish: 'Enter', cancel: 'Escape' } });
   const line = new TerraDrawLineStringMode({ keyEvents: { finish: 'Enter', cancel: 'Escape' } });
   const draw = new TerraDraw({
@@ -55,8 +57,17 @@ export function createDrawController(map: maplibregl.Map): DrawController {
   let onFinish: ((id: string, action: string) => void) | undefined;
   // Deferred so Terra Draw finishes its own event dispatch before handlers stop/switch modes.
   draw.on('finish', (id, ctx) => {
+    clearSpan(setReadout);
     const fn = onFinish;
     if (fn) setTimeout(() => onFinish === fn && fn(String(id), ctx.action), 0);
+  });
+  // live length + height of the segment being drawn (last point → cursor)
+  draw.on('change', (ids) => {
+    const mode = draw.getMode();
+    if (mode !== 'polygon' && mode !== 'linestring') return;
+    const f = ids.length ? draw.getSnapshotFeature(ids[0]) : undefined;
+    const seg = f && drawingSegment(f.geometry);
+    if (seg) showSpan(setReadout, t('readoutSegment'), seg[0], seg[1]);
   });
   const start = () => {
     if (!started) { draw.start(); started = true; }
@@ -64,6 +75,7 @@ export function createDrawController(map: maplibregl.Map): DrawController {
   const begin = () => {
     start();
     onFinish = undefined;
+    clearSpan(setReadout);
     draw.clear();
   };
   const sig = (fs: { id?: unknown; geometry: GeoJSON.Geometry }[]) =>
@@ -131,6 +143,7 @@ export function createDrawController(map: maplibregl.Map): DrawController {
     stop() {
       pending = undefined;
       onFinish = undefined;
+      clearSpan(setReadout);
       if (!started) return;
       draw.clear();
       draw.setMode('static');

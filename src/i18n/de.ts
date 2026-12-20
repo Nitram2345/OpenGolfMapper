@@ -14,6 +14,7 @@ export const de = {
   holeHeightLzGreen: 'Landezone {l} · Grün {g} m ü. NN', holeHeightGreen: 'Grün {g} m ü. NN',
   holeHeightDiff: 'Höhendiff. ggü. Grün: Weiß {w} · Gelb {y} · Rot {r} m', holeHeightDiffHint: '+ = Grün liegt höher als der Abschlag (bergauf)',
   holeTeesReset: 'Abschläge zurücksetzen',
+  readout: '{label}: {m} m · Höhe {h} m', readoutHole: 'Loch', readoutSegment: 'Strecke',
   toolPan: 'Karte', toolFindings: 'Hinweise', toolScore: 'Bewertung',
   scoreTitle: 'Bewertung', scoreTotal: '{pts} von {max} Punkten', scoreNoHoles: 'Noch keine Löcher.',
   scorePart_signature: 'Signatur', scorePart_nature: 'Natur', scorePart_findings: 'Hinweise', scorePart_round: 'Runde',

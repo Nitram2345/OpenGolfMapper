@@ -7,6 +7,8 @@ export interface Shell {
   panelEl: HTMLElement;
   statusEl: HTMLElement;
   setWarning(text: string | null): void;
+  /** Live distance/height line at the top of the panel while dragging; null hides it. */
+  setReadout(text: string | null): void;
   setActiveTool(id: ToolId): void;
   setUndoState(canUndo: boolean, canRedo: boolean): void;
   onUndo(cb: () => void): void;
@@ -57,6 +59,7 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     </nav>
     <aside id="panel" class="panel">
       <button class="panel-toggle" aria-label="${t('panelToggle')}">▾</button>
+      <div class="readout" role="status" hidden></div>
       <div class="panel-body"></div>
     </aside>
     <dialog class="settings" id="menu">
@@ -96,6 +99,11 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
       const w = q('#warning');
       w.textContent = text ?? '';
       w.hidden = !text;
+    },
+    setReadout(text) {
+      const r = q('.readout');
+      r.textContent = text ?? '';
+      r.hidden = !text;
     },
     root,
     activeTool: () => active,

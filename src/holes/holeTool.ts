@@ -9,6 +9,7 @@ import { createHoleCard } from './holeCard';
 import { lengthM } from './geometry';
 import { renderHoles, setHoleView } from './holeLayers';
 import { newHole, type Hole } from './model';
+import { clearSpan, showSpan } from '../map/readout';
 
 const HIT_PX = 20;
 const TAP_PX = 8;
@@ -47,6 +48,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   const mag = createMagnifier(map);
   const card = createHoleCard(cardEl, store, map, () => selected, () => select(null));
   const holes = () => store.get().holes ?? [];
+  const live = (h: Hole) => showSpan(shell.setReadout, t('readoutHole'), h.tee, h.green, lengthM(h));
 
   const paint = () => {
     setHoleView({ selectedId: selected, previewId: preview?.id ?? null });
@@ -132,7 +134,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     if (!gesture) return;
     const [x, y] = pt(e);
     if (touch) mag.show(lens(gesture, x, y));
-    if (gesture.kind === 'place') { previewTo(gesture, x, y); paint(); return; }
+    if (gesture.kind === 'place') { previewTo(gesture, x, y); paint(); if (preview) live(preview); return; }
     const g = gesture;
     if (!g.moved && Math.hypot(x - g.x, y - g.y) < TAP_PX / 2) return; // jitter during a tap
     g.moved = true;
@@ -140,12 +142,15 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     own = true;
     store.set((p) => ({ ...p, holes: (p.holes ?? []).map((h) => (h.id === g.id ? applyDrag(h, g.role, g.index, to) : h)) }), { history: false });
     own = false;
+    const dragged = holes().find((h) => h.id === g.id);
+    if (dragged) live(dragged);
   };
   const up = (e: PointerEvent) => {
     if (pan) { if (e.pointerId === pan.id) pan = null; return; }
     const g = gesture;
     gesture = null;
     mag.hide();
+    clearSpan(shell.setReadout);
     if (!g) return;
     const [x, y] = pt(e);
     if (g.kind === 'handle') {
@@ -163,6 +168,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     gesture = null;
     preview = null;
     mag.hide();
+    clearSpan(shell.setReadout);
     try { if (capId !== null) box.releasePointerCapture(capId); } catch { /* already released */ }
     if (g?.kind === 'handle' && g.moved) store.set(() => g.before, { history: false });
     paint(); render();
