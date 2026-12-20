@@ -8,6 +8,8 @@ import { landingZone, lengthM, pointAtM, teePoints } from './geometry';
 import { teeLengths } from './scorecard';
 import { HOLE, HOLE_NUMBER_MAX } from '../config';
 import { elevationM } from '../map/elevation';
+import { runChecks, splitFindings } from '../rules/findings';
+import { RULES } from '../rules/table';
 import { addBendAuto, canAddBend, deleteHole, parAllowed, moveHoleNumber, removeBend, setHoleNumber, setPar, type Hole, type Par } from './model';
 
 export const holeSummary = (holes: Hole[]) => ({
@@ -94,6 +96,20 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
         store.set((p) => ({ ...p, holes: deleteHole(p.holes ?? [], h.id), updatedAt: new Date().toISOString() }));
         onDeleted();
       }));
+    // open findings of this hole, below everything else
+    const fs = splitFindings(runChecks(store.get()), store.get().ignored ?? []).open.filter((f) => f.holeIds.includes(h.id));
+    if (fs.length) {
+      const head = document.createElement('h4'), box = document.createElement('div'), ul = document.createElement('ul');
+      head.textContent = `${t('findingsTitle')} (${fs.length})`;
+      box.className = 'findings'; box.append(head, ul); // reuses the findings list styles
+      for (const f of fs) {
+        const b = btn(`${f.severity === 'hard' ? '● ' : ''}${t(RULES.find((x) => x.id === f.ruleId)!.titleKey as never)}: ${t(f.messageKey as never, f.vars)}`,
+          () => map.easeTo({ center: f.at, zoom: Math.max(map.getZoom(), 17) }));
+        b.className = `entry ${f.severity === 'hard' ? 'hard' : ''}`;
+        const li = document.createElement('li'); li.append(b); ul.append(li);
+      }
+      el.append(box);
+    }
   }
   return { render, isQuiet: () => quiet };
 }
