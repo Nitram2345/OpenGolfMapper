@@ -6,8 +6,9 @@ import { loadExisting, mergeExisting, queryBboxHa, MAX_LOAD_HA, OverpassError } 
 import { loadSettings } from '../ui/settings';
 import type { createSitePanel } from '../ui/sitePanel';
 import { addSitePolygon, removeSitePolygon, updateSitePolygon, type DrawController } from './drawSite';
+import { helpHtml } from '../ui/help';
 
-export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawController, panel: ReturnType<typeof createSitePanel>) {
+export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawController, panel: ReturnType<typeof createSitePanel>, onDone: () => void) {
   let active = false;
   let drawing = false;
   let loading = false;
@@ -40,18 +41,23 @@ export function createSiteTool(store: Store<Project>, shell: Shell, draw: DrawCo
     el.innerHTML = '';
     panel.attach(null);
     if (drawing) {
-      el.innerHTML = `<p>${t('siteDrawHint')}</p><button data-a="done">${t('siteDone')}</button>`;
+      el.innerHTML = `<div class="row"><button data-a="done" class="primary">${t('siteDone')}</button>${helpHtml(t('siteDrawHint'))}</div>`;
       el.querySelector<HTMLElement>('[data-a=done]')!.onclick = () => draw.finish();
       return;
     }
-    el.innerHTML = `<button data-a="add">${t('siteAdd')}</button>
-      <button data-a="load" ${store.get().site.length && !loading ? '' : 'disabled'}>${t(loading ? 'existingLoading' : 'existingLoad')}</button>
+    const hasSite = store.get().site.length > 0;
+    el.innerHTML = `<div class="row"><h3>${t('toolSite')}</h3>${helpHtml(t('siteHelp'))}</div>
+      <div class="row"><button data-a="add"${hasSite ? '' : ' class="primary"'}>${t('siteAdd')}</button>
+      <button data-a="load" ${hasSite && !loading ? '' : 'disabled'}>${t(loading ? 'existingLoading' : 'existingLoad')}</button></div>
       ${error ? `<p role="alert">${error} <button data-a="retry">${t('existingRetry')}</button></p>` : ''}
       ${store.get().existingLoadedAt ? `<p>${counts() || '–'}<br><small>${t('osmAttribution')}</small></p>` : ''}
       <ul>${store.get().site.map((f, i) =>
-        `<li>${t('sitePart', { n: i + 1 })} <button data-del="${i}">${t('siteDelete')}</button></li>`).join('')}</ul>
+        `<li>${t('sitePart', { n: i + 1 })} <button data-del="${i}" class="danger" aria-label="${t('siteDelete')}">🗑</button></li>`).join('')}</ul>
+      ${hasSite ? `<div class="row"><button data-a="next" class="primary">${t('siteNext')}</button></div>` : ''}
       <div class="check-host"></div>`;
     panel.attach(el.querySelector('.check-host'));
+    const next = el.querySelector<HTMLElement>('[data-a=next]');
+    if (next) next.onclick = onDone;
     el.querySelector<HTMLElement>('[data-a=add]')!.onclick = () => {
       drawing = true;
       draw.startPolygon('site', (poly) => {

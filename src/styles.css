@@ -2,6 +2,27 @@ html, body { margin: 0; height: 100%; width: 100%; font-family: system-ui, sans-
 #app { position: relative; height: 100%; width: 100%; overflow: hidden; }
 #map { position: absolute; inset: 0; }
 button { min-width: 44px; min-height: 44px; font: inherit; cursor: pointer; }
+/* 3 Knopf-Arten: sekundär (Standard, Rahmen), .primary (grün gefüllt), .danger (rot); gewählt = aria-pressed */
+.panel button, dialog button { background: #fff; color: #222; border: 1px solid #9e9e9e; border-radius: 8px; padding: 0 12px; }
+.panel button:disabled, dialog button:disabled { opacity: .45; cursor: default; }
+.panel button.primary, dialog button.primary, .panel button.active, .panel button[aria-pressed=true], dialog button[aria-pressed=true] { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+.panel button.danger, dialog button.danger { color: #c62828; border-color: #c62828; }
+.panel .panel-toggle { border: 0; background: transparent; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.row input { min-height: 44px; box-sizing: border-box; }
+.row input[type=number] { width: 4.5em; }
+.row input.grow { flex: 1 1 8em; min-width: 0; }
+details.help { display: inline-block; vertical-align: middle; }
+details.help summary { list-style: none; cursor: pointer; display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 14px; color: #2e7d32; font-size: 18px; }
+details.help summary::-webkit-details-marker { display: none; }
+details.help[open] { display: block; }
+details.help p { margin: 4px 0 8px; font-size: 14px; color: #444; background: #f5f9f5; padding: 6px 8px; border-radius: 6px; }
+.par-ico { display: block; margin: 0 auto; }
+.shape-ico { display: inline-block; width: 1.2em; text-align: center; color: #555; }
+.legend { font-size: 13px; color: #555; }
+.panel-body p { margin: 4px 0; }
+.panel-body h3 { margin: 12px 0 4px; }
+.check-host small { display: block; color: #666; font-size: 12px; margin: 2px 0 8px; }
 button.active { background: #2e7d32; color: #fff; }
 .toolbar, .panel, .status { background: #fff; z-index: 2; }
 .toolbar button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; }

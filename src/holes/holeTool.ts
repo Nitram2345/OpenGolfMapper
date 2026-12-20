@@ -10,6 +10,7 @@ import { lengthM } from './geometry';
 import { renderHoles, setHoleView } from './holeLayers';
 import { newHole, type Hole } from './model';
 import { clearSpan, showSpan } from '../map/readout';
+import { helpEl } from '../ui/help';
 
 const HIT_PX = 20;
 const TAP_PX = 8;
@@ -44,7 +45,10 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   const box = map.getCanvasContainer();
   const outer = map.getContainer();
   const cardEl = document.createElement('div');
-  const hintEl = document.createElement('p');
+  const hintEl = document.createElement('div'); // no hole selected: title + help behind ⓘ
+  const hintTitle = document.createElement('h3');
+  hintTitle.textContent = t('toolHole');
+  hintEl.append(hintTitle, helpEl(t('holeHint')));
   const mag = createMagnifier(map);
   const card = createHoleCard(cardEl, store, map, () => selected, () => select(null));
   const holes = () => store.get().holes ?? [];
@@ -55,10 +59,8 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     renderHoles(map, preview ? [...holes(), preview] : holes());
   };
   function render() {
-    const stop = Object.assign(document.createElement('button'), { textContent: t('stopAdding'), onclick: onStop });
-    hintEl.textContent = t('holeHint');
     card.render();
-    el.replaceChildren(selected ? cardEl : hintEl, stop);
+    el.replaceChildren(selected ? cardEl : hintEl);
   }
   function select(id: string | null) { selected = id; paint(); render(); }
 
@@ -119,7 +121,6 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
       const body = hit(x, y, ['ogm-holes-fairway', 'ogm-holes-green', 'ogm-holes-tees']);
       if (body) { select(String(body.properties.id)); return; }
       gesture = { kind: 'place', x, y, start: ll(x, y) };
-      hintEl.textContent = t('holeHint');
       el.replaceChildren(hintEl);
     }
     capId = e.pointerId;

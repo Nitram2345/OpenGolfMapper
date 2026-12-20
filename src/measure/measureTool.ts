@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { distM, type LngLat } from '../geo/metric';
 import { t } from '../i18n/de';
+import { helpEl } from '../ui/help';
 import type { Shell } from '../ui/shell';
 
 export function measureLabels(pts: LngLat[]): { segmentsM: number[]; totalM: number } {
@@ -39,11 +40,11 @@ export function createMeasureTool(map: maplibregl.Map, shell: Shell, onExit: () 
     set(SRC_LBL, fc(segmentsM.map((s, i) => pt([(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2], { label: m(s) }))));
     if (!active) return;
     const btn = (text: string, onclick: () => void, disabled = false) => Object.assign(document.createElement('button'), { textContent: text, onclick, disabled });
-    const info = Object.assign(document.createElement('p'), { textContent: pts.length > 1 ? `${t('measureTotal')}: ${m(totalM)}` : t('measureHint') });
-    el.replaceChildren(info,
-      btn(t('measureUndo'), () => { pts.pop(); render(); }, !pts.length),
-      btn(t('measureNew'), () => { pts = []; render(); }, !pts.length),
-      btn(t('stopAdding'), onExit));
+    const info = Object.assign(document.createElement('h3'), { textContent: pts.length > 1 ? `${t('measureTotal')}: ${m(totalM)}` : t('toolMeasure') });
+    const row = Object.assign(document.createElement('div'), { className: 'row' });
+    row.append(btn(t('measureUndo'), () => { pts.pop(); render(); }, !pts.length),
+      btn(t('measureNew'), () => { pts = []; render(); }, !pts.length), helpEl(t('measureHint')));
+    el.replaceChildren(info, row);
   }
   const click = (e: maplibregl.MapMouseEvent) => { pts.push([e.lngLat.lng, e.lngLat.lat]); render(); };
 

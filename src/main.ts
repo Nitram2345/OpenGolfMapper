@@ -24,7 +24,6 @@ import { createRulesDialog } from './rules/rulesSettings';
 document.title = t('appTitle');
 let siteTool: ReturnType<typeof createSiteTool>;
 let editTool: ReturnType<typeof createEditTool>;
-let facTool: ReturnType<typeof createEditTool>;
 let holeTool: ReturnType<typeof createHoleTool>;
 let measureTool: ReturnType<typeof createMeasureTool>;
 let score: ReturnType<typeof createScoreUi>;
@@ -36,7 +35,6 @@ const selectTool = (id: ToolId): void => {
   shell.setActiveTool(id);
   siteTool?.exit();
   editTool?.exit();
-  facTool?.exit();
   holeTool?.exit();
   measureTool?.exit();
   score?.setPanelActive(false); scorecard?.setPanelActive(false); findings?.setPanelActive(false); setSettingsPanel(false); // both share panelEl: clear first, then activate the chosen one
@@ -46,7 +44,6 @@ const selectTool = (id: ToolId): void => {
   setSettingsPanel(id === 'pan' && wideMq.matches);
   if (id === 'site') siteTool?.enter();
   if (id === 'existing') editTool?.enter();
-  if (id === 'facilities') facTool?.enter();
   if (id === 'hole') holeTool?.enter();
   if (id === 'measure') measureTool?.enter();
   findings?.setMarkersHidden(id === 'hole'); // markers would cover the hole handles
@@ -108,9 +105,8 @@ const store = createStore<Project>(newProject());
 shell.onUndo(() => !holeTool?.isGestureActive() && store.undo());
 shell.onRedo(() => !holeTool?.isGestureActive() && store.redo());
 const draw = createDrawController(map, shell.setReadout);
-siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell));
-editTool = createEditTool(store, shell, draw, map, EXISTING_CFG);
-facTool = createEditTool(store, shell, draw, map, FACILITIES_CFG);
+siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell), () => selectTool('hole'));
+editTool = createEditTool(store, shell, draw, map, [EXISTING_CFG, FACILITIES_CFG]);
 holeTool = createHoleTool(store, shell, map, () => selectTool('pan'));
 measureTool = createMeasureTool(map, shell, () => selectTool('pan'));
 findings = createFindingsUi(map, store, shell, () => mapLoaded, () => selectTool('findings'), () => selectTool('pan'), (id) => { selectTool('hole'); holeTool.selectHole(id); });

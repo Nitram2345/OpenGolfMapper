@@ -4,6 +4,7 @@ import type { Project, Target } from '../project/model';
 import type { Store } from '../state/store';
 import { checkSite, rateTarget, type SiteCheck } from '../site/check';
 import { holeSummary } from '../holes/holeCard';
+import { helpHtml } from './help';
 import type { Shell } from './shell';
 
 const TARGETS: Target[] = [
@@ -37,8 +38,7 @@ export function createSitePanel(store: Store<Project>, shell: Shell) {
       <span>${t('checkNet')}: ${check.netHa.toFixed(1)} ha</span>
       <span>${t('checkForest')}: ${check.forestHa.toFixed(1)} ha</span>
       <span>${t('checkCorridor')}: ${Math.round(check.longestCorridorM)} m</span></section>
-      <h3>${t('classTitle')} <button class="info" aria-expanded="false" aria-label="${t('classInfoLabel')}">ⓘ</button></h3>
-      <p class="class-info" hidden>${t('classInfo')}</p>
+      <div class="row"><h3>${t('classTitle')}</h3>${helpHtml(t('classInfo'))}</div>
       <div>${COURSE_CLASSES.map((c) => `<button data-class="${c}" aria-pressed="${(store.get().courseClass ?? 'intl') === c}">${t(`class_${c}`)}</button>`).join(' ')}</div>
       <h3>${t('checkTargets')}</h3>
       ${rated.map((r, i) => `<div><button data-target="${i}" aria-pressed="${r.tg === sel?.tg}">${ICON[r.light]} ${t(r.tg.profile === 'par3' ? 'targetPar3' : 'targetStandard', { n: r.tg.holes })}</button>
@@ -52,8 +52,6 @@ export function createSitePanel(store: Store<Project>, shell: Shell) {
       const c = b.dataset.class as CourseClass;
       store.set((p) => ({ ...p, courseClass: c === 'intl' ? undefined : c, updatedAt: new Date().toISOString() }));
     }));
-    const info = host.querySelector<HTMLButtonElement>('button.info')!, txt = host.querySelector<HTMLElement>('.class-info')!;
-    info.onclick = () => { txt.hidden = !txt.hidden; info.setAttribute('aria-expanded', String(!txt.hidden)); };
   }
   const recompute = () => { check = checkSite(store.get()); render(); };
   const schedule = () => { clearTimeout(timer); timer = setTimeout(recompute, DEBOUNCE_MS); };
