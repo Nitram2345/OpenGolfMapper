@@ -30,6 +30,7 @@ export const de = {
   toolMeasure: 'Messen',
   measureHint: 'Punkte auf die Karte tippen, um Strecken zu messen. Werkzeug bleibt aktiv.',
   measureTotal: 'Summe',
+  measureClimb: 'Höhe Start → Ende {d} m (Anstieg {up} m, Abstieg {down} m)', measureHeightPt: '{h} m ü. NN',
   measureUndo: 'Letzten Punkt entfernen',
   measureNew: 'Neu',
   holePreview: 'Loch {n} · Par 3 · {m} m',

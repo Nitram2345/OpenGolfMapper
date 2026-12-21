@@ -6,7 +6,7 @@ Lebendes Dokument: beschreibt den **aktuellen** Stand der App. Bei jeder Änderu
 - Regel-Herleitung: `docs/regeln/`
 - Zahlenwerte: Quelle der Wahrheit ist `src/config.ts`. Die Tabellen hier sind ein Abbild davon.
 
-Stand: 2026-12-21 (UI-Aufräumung, Platzkategorie)
+Stand: 2026-12-21 (Messen mit Höhen)
 
 ---
 
@@ -75,6 +75,7 @@ Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, pr�
 
 ### 4.4 Messen
 Punkte antippen, Teilstrecken und Gesamtlänge; letzten Punkt zurücknehmen, neu beginnen.
+- **Höhen:** auf der Karte je Punkt „… m ü. NN“, je Teilstrecke „Länge · ±Höhe m“ (+ = bergauf in Messrichtung). Rechts: Höhe Start → Ende, Anstieg, Abstieg.
 
 ### 4.5 Hinweise
 - Layout A: Liste rechts (bleibt offen beim Anklicken), Layout B: Dialog; Zähler-Badge.
