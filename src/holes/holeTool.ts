@@ -94,6 +94,10 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   // Space + left drag pans (left button belongs to the tool; middle-button pan is global, see createMap).
   let space = false, pan: { x: number; y: number; id: number } | null = null;
   const key = (e: KeyboardEvent) => {
+    // shortcuts for the selected hole; ignored while typing in a field (buttons keep focus after a click, so they don't count)
+    if (e.type === 'keydown' && selected && !gesture && !(e.target as Element).closest?.('input,textarea,select,[contenteditable]')) {
+      if (card.key(e)) { e.preventDefault(); e.stopPropagation(); return; }
+    }
     if (e.code !== 'Space') return;
     if (e.type === 'keyup') { space = false; return; }
     if (!(e.target as Element).closest?.('input,textarea,button,select,a,summary,[contenteditable],[tabindex],[role=button]')) { space = true; e.preventDefault(); }
@@ -186,7 +190,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     enter() {
       active = true;
       map.doubleClickZoom.disable();
-      window.addEventListener('keydown', key);
+      window.addEventListener('keydown', key, true); // capture: before MapLibre's own arrow/+/- handling on the canvas
       window.addEventListener('keyup', key);
       window.addEventListener('blur', blur);
       outer.addEventListener('touchstart', shield, true);
@@ -204,7 +208,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
       active = false;
       selected = null;
       map.doubleClickZoom.enable();
-      window.removeEventListener('keydown', key);
+      window.removeEventListener('keydown', key, true);
       window.removeEventListener('keyup', key);
       window.removeEventListener('blur', blur);
       space = false; pan = null;

@@ -53,6 +53,8 @@ export const HOLE = {
 
 /** Grün als Kreis in Regeln / green circle radius used by rules (m) */
 export const HOLE_NUMBER_MAX = 36;
+/** Tastatur: nach erster Ziffer 1–3 so lange auf eine zweite warten (ms) */
+export const HOLE_DIGIT_WAIT_MS = 1000;
 export const GREEN_R = 15;
 /** Abtastschritt entlang Spiellinie / sampling step along play line (m) */
 export const STEP_M = 10;

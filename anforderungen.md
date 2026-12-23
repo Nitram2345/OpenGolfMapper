@@ -6,7 +6,7 @@ Lebendes Dokument: beschreibt den **aktuellen** Stand der App. Bei jeder Änderu
 - Regel-Herleitung: `docs/regeln/`
 - Zahlenwerte: Quelle der Wahrheit ist `src/config.ts`. Die Tabellen hier sind ein Abbild davon.
 
-Stand: 2026-12-23 (Hochleitung/Hochmast im Bestand, Regeln PWRGREEN/PWRLZ)
+Stand: 2026-12-23 (Tastenkürzel im Loch-Werkzeug)
 
 ---
 
@@ -66,6 +66,7 @@ Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, pr�
 - **Par-Wechsel:** unverändertes Loch bekommt die Standardform (Par 4: 360 m, Knick bei 220 m; Par 5: 500 m, Knicke bei 220/440 m). Bearbeitete Löcher behalten ihre Form.
 - **Lochnummer:** freie Nummer wird übernommen, belegte getauscht; Löschen nummeriert nicht um. Höchstens 36.
 - Klick auf ein Hinweis-Ausrufezeichen auf der Karte hebt den Hinweis in der Liste hervor.
+- **Tastenkürzel** (ausgewähltes Loch, nicht beim Tippen in einem Feld): ↑/↓ Nummer kleiner/größer · Ziffern setzen die Nummer (nach 1–3 wartet die App 1 s auf eine zweite Ziffer, höchstens 36) · + / − Knick hinzufügen/entfernen (+ hebt das Par) · Entf löscht (mit Rückfrage) · Buchstaben springen in den Namen, Enter/Esc zurück.
 
 ### 4.3 Bestand + Anlagen
 - Ein Werkzeug, zwei Gruppen. Jeder Knopf zeigt die Form: ● Punkt setzen · 〰 Linie zeichnen · ⬠ Fläche umranden.

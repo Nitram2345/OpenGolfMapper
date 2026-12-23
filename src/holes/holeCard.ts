@@ -6,7 +6,7 @@ import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import { landingZone, lengthM, pointAtM, teePoints } from './geometry';
 import { teeLengths } from './scorecard';
-import { HOLE, HOLE_NUMBER_MAX } from '../config';
+import { HOLE, HOLE_DIGIT_WAIT_MS, HOLE_NUMBER_MAX } from '../config';
 import { elevationM } from '../map/elevation';
 import { runChecks, splitFindings } from '../rules/findings';
 import { RULES } from '../rules/table';
@@ -26,10 +26,51 @@ export function parIcon(par: Par): string {
 }
 
 export function createHoleCard(el: HTMLElement, store: Store<Project>, map: maplibregl.Map,
-  getSelected: () => string | null, onDeleted: () => void): { render(): void; isQuiet(): boolean } {
+  getSelected: () => string | null, onDeleted: () => void): { render(): void; isQuiet(): boolean; key(e: KeyboardEvent): boolean } {
   let quiet = false;
   const edit = (id: string, f: (h: Hole) => Hole) =>
     store.set((p) => ({ ...p, holes: (p.holes ?? []).map((h) => (h.id === id ? f(h) : h)), updatedAt: new Date().toISOString() }));
+  const setNum = (id: string, n: number) =>
+    store.set((p) => ({ ...p, holes: setHoleNumber(p.holes ?? [], id, n), updatedAt: new Date().toISOString() }));
+  const moveNum = (id: string, dir: -1 | 1) =>
+    store.set((p) => ({ ...p, holes: moveHoleNumber(p.holes ?? [], id, dir), updatedAt: new Date().toISOString() }));
+  const bendMinus = (x: Hole) => (x.bends.length ? removeBend(x, x.bends.length - 1) : x);
+  const remove = (h: Hole) => {
+    if (!confirm(t('holeConfirmDelete', { n: h.number }))) return;
+    store.set((p) => ({ ...p, holes: deleteHole(p.holes ?? [], h.id), updatedAt: new Date().toISOString() }));
+    onDeleted();
+  };
+  // digits type the hole number; 1–3 wait for a second digit (holes up to 36)
+  let digits = '', digitTimer: ReturnType<typeof setTimeout> | undefined;
+  const commitDigits = (id: string) => {
+    clearTimeout(digitTimer);
+    let n = Number(digits);
+    if (n > HOLE_NUMBER_MAX) n = Number(digits[0]); // "39" → 3
+    digits = '';
+    if (n >= 1) setNum(id, n);
+  };
+  /** Keyboard shortcuts for the selected hole; true = handled. */
+  function key(e: KeyboardEvent): boolean {
+    const h = (store.get().holes ?? []).find((x) => x.id === getSelected());
+    if (!h || e.ctrlKey || e.metaKey || e.altKey) return false;
+    const k = e.key;
+    if (k === 'ArrowUp' || k === 'ArrowDown') { moveNum(h.id, k === 'ArrowUp' ? -1 : 1); return true; }
+    if (k === '+') { if (canAddBend(h)) edit(h.id, addBendAuto); return true; }
+    if (k === '-') { if (h.bends.length) edit(h.id, bendMinus); return true; }
+    if (k === 'Delete') { remove(h); return true; }
+    if (/^\d$/.test(k)) {
+      digits += k;
+      if (digits.length === 1 && Number(k) * 10 <= HOLE_NUMBER_MAX && k !== '0') { digitTimer = setTimeout(() => commitDigits(h.id), HOLE_DIGIT_WAIT_MS); }
+      else commitDigits(h.id);
+      return true;
+    }
+    if (k.length === 1 && /\p{L}/u.test(k)) { // letters jump into the name field; the key itself is typed there
+      const name = el.querySelector<HTMLInputElement>('input.grow');
+      if (name) { name.focus(); name.setSelectionRange(name.value.length, name.value.length); }
+      return false;
+    }
+    return false;
+  }
   const btn = (label: string, onclick: () => void, pressed?: boolean) => {
     const b = document.createElement('button');
     b.textContent = label; b.onclick = onclick;
@@ -68,6 +109,7 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     const name = document.createElement('input');
     name.maxLength = 60; name.value = h.name ?? ''; name.placeholder = t('holeName'); name.setAttribute('aria-label', t('holeName'));
     name.className = 'grow';
+    name.onkeydown = (e) => { if (e.key === 'Enter' || e.key === 'Escape') name.blur(); }; // back to the shortcuts
     name.onchange = () => { // the caller skips re-rendering for this change: a rebuild would swallow the tap that caused the blur
       quiet = true;
       try { edit(h.id, (x) => ({ ...x, name: name.value.trim() || undefined })); } finally { quiet = false; }
@@ -84,8 +126,7 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
       numIn.value = String(n); title.textContent = head(n);
     };
     const sig = btn(`✨ ${t('holeSignature')}`, () => edit(h.id, (x) => ({ ...x, signature: !x.signature })), !!h.signature);
-    const num = (dir: -1 | 1) => () =>
-      store.set((p) => ({ ...p, holes: moveHoleNumber(p.holes ?? [], h.id, dir), updatedAt: new Date().toISOString() }));
+    const num = (dir: -1 | 1) => () => moveNum(h.id, dir);
     const feats = detectHole(store.get(), h), chips = document.createElement('div');
     for (const id of feats) {
       const c = document.createElement('span');
@@ -96,16 +137,12 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     const row = (...kids: (Node | string)[]) => { const d = document.createElement('div'); d.className = 'row'; d.append(...kids); return d; };
     const up = btn('↑', num(-1)), down = btn('↓', num(1));
     up.title = up.ariaLabel = t('holeNumUp'); down.title = down.ariaLabel = t('holeNumDown');
-    const del = btn(`🗑 ${t('holeDelete')}`, () => {
-      if (!confirm(t('holeConfirmDelete', { n: h.number }))) return;
-      store.set((p) => ({ ...p, holes: deleteHole(p.holes ?? [], h.id), updatedAt: new Date().toISOString() }));
-      onDeleted();
-    });
+    const del = btn(`🗑 ${t('holeDelete')}`, () => remove(h));
     del.className = 'danger';
     el.append(title, tees, heights, chips, pars,
       row(`${t('holeNumber')}:`, numIn, up, down, name, sig),
       row(Object.assign(btn(t('holeBendAdd'), () => edit(h.id, addBendAuto)), { disabled: !canAddBend(h) }),
-        btn(t('holeBendRemove'), () => edit(h.id, (x) => (x.bends.length ? removeBend(x, x.bends.length - 1) : x))),
+        btn(t('holeBendRemove'), () => edit(h.id, bendMinus)),
         ...(h.tees ? [btn(t('holeTeesReset'), () => edit(h.id, ({ tees: _t, ...x }) => x))] : []),
         btn(t('holeAlign'), () => map.easeTo({ bearing: bearingDeg(h.tee, h.green) }))),
       row(del));
@@ -124,5 +161,5 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
       el.append(box);
     }
   }
-  return { render, isQuiet: () => quiet };
+  return { render, isQuiet: () => quiet, key };
 }
