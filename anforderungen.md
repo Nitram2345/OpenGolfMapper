@@ -6,7 +6,7 @@ Lebendes Dokument: beschreibt den **aktuellen** Stand der App. Bei jeder Änderu
 - Regel-Herleitung: `docs/regeln/`
 - Zahlenwerte: Quelle der Wahrheit ist `src/config.ts`. Die Tabellen hier sind ein Abbild davon.
 
-Stand: 2026-12-21 (Messen mit Höhen)
+Stand: 2026-12-23 (Hochleitung/Hochmast im Bestand, Regeln PWRGREEN/PWRLZ)
 
 ---
 
@@ -69,7 +69,7 @@ Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, pr�
 
 ### 4.3 Bestand + Anlagen
 - Ein Werkzeug, zwei Gruppen. Jeder Knopf zeigt die Form: ● Punkt setzen · 〰 Linie zeichnen · ⬠ Fläche umranden.
-- **Bestand:** Baum ●, Baumgruppe/Wald ⬠, Hecke 〰, Wasser ⬠, Graben 〰, Sandkuhle ⬠, Gebäude ⬠, Sperrfläche ⬠.
+- **Bestand:** Baum ●, Baumgruppe/Wald ⬠, Hecke 〰, Wasser ⬠, Graben 〰, Sandkuhle ⬠, Gebäude ⬠, Sperrfläche ⬠, Hochleitung 〰, Hochmast ●.
 - **Anlagen:** WC ●, Wetterschutzhaus ●, Clubhaus ⬠, Parkplatz ⬠, Driving-Range ⬠, Putting-Green ⬠, Chipping-Green ⬠, Weg 〰.
 - Objekt antippen → Form bearbeiten, löschen; Wege: „öffentlich“ umschaltbar.
 
@@ -107,7 +107,9 @@ Alle Werte sind pro Club im Regeln-Dialog (Menü) änderbar. Reihenfolge: **eige
 | C5 | Abschlag → Gebäude | 25 m | Hinweis |
 | C6 | Spiellinien kreuzen sich | – | Fehler |
 | B14 | öffentlicher Weg gequert | nur in den ersten 30 m nach hinterem Abschlag | Fehler |
-| B4 | Stromleitung | Abschlag/Grün 25 m zur Leitung, Spiellinie 27 m zum Mast | Hinweis |
+| B4 | Stromleitung (Fairway darf unter der Leitung laufen) | Abschlag 25 m zur Leitung, Spiellinie 27 m zum Mast | Hinweis |
+| PWRGREEN | Grün ↔ Hochleitung/Mast | ≥ 40 m | Hinweis |
+| PWRLZ | Landezone nicht unter Hochleitung | ≥ 25 m zur Leitungsachse | Hinweis |
 | B12 | Hecke gequert | ≥ 100 m nach Abschlag, ≥ 30 m vor Grün | Hinweis |
 | C17–C21 | Abschlag/Grün zu Wald, Hecke, Einzelbaum, Sand, Graben | 8 / Breite+8 / Krone+2 / 2 / 10 m | Hinweis |
 | SITE | Abschlag, Grün, Spiellinie im Gelände, nicht in Sperrfläche | – | Hinweis |

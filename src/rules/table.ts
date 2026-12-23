@@ -22,6 +22,8 @@ export const RULES: RuleDef[] = [
   r('C6', 'hard'),
   r('B14', 'hard'),
   r('B4', 'warn', 'ruleB4Note'),
+  r('PWRGREEN', 'warn', 'ruleB4Note'),
+  r('PWRLZ', 'warn', 'ruleB4Note'),
   r('B12'),
   r('C17'),
   r('C18'),

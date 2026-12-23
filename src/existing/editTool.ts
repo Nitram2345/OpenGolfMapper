@@ -19,10 +19,10 @@ export interface EditCfg {
   add: (p: Project, g: GeoJSON.Geometry, kind: string) => Project; remove: (p: Project, id: string) => Project;
   update: (p: Project, id: string, g: GeoJSON.Geometry) => Project; layers: string[]; existing: boolean;
 }
-const ADD_LABEL: Record<string, string> = { tree: 'addTree', forest: 'addForest', hedge: 'addHedge', water: 'addWater', ditch: 'addDitch', sand: 'addSand', building: 'addBuilding', blocked: 'addBlocked' };
+const ADD_LABEL: Record<string, string> = { tree: 'addTree', forest: 'addForest', hedge: 'addHedge', water: 'addWater', ditch: 'addDitch', sand: 'addSand', building: 'addBuilding', blocked: 'addBlocked', power_line: 'addPowerLine', power_mast: 'addPowerMast' };
 export const EXISTING_CFG: EditCfg = {
   kinds: [['tree', 'point'], ['forest', 'polygon'], ['hedge', 'line'], ['water', 'polygon'],
-    ['ditch', 'line'], ['sand', 'polygon'], ['building', 'polygon'], ['blocked', 'polygon']],
+    ['ditch', 'line'], ['sand', 'polygon'], ['building', 'polygon'], ['blocked', 'polygon'], ['power_line', 'line'], ['power_mast', 'point']],
   title: () => t('toolExisting'), label: (k) => t(ADD_LABEL[k] as 'addTree'), existing: true,
   features: (p) => p.existing.filter((f) => !f.properties.deleted),
   add: (p, g, k) => addExisting(p, g, k as 'tree'), remove: removeExisting, update: updateExistingGeometry,

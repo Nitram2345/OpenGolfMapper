@@ -92,8 +92,10 @@ const NEAR: Near[] = [
   ['C3', (o) => o.kind === 'building' || (o.kind === 'path' && o.pub), ['landing', 'green'], (p) => ruleValue(p, 'C3', 'minM')],
   ['C4', is('building'), ['line'], (p) => ruleValue(p, 'C4', 'minM')],
   ['C5', is('building'), ['tee'], (p) => ruleValue(p, 'C5', 'minM')],
-  ['B4', is('power_line'), ['tee', 'green'], (p) => ruleValue(p, 'B4', 'axisM')],
+  ['B4', is('power_line'), ['tee'], (p) => ruleValue(p, 'B4', 'axisM')],
   ['B4', is('power_mast'), ['line'], (p) => ruleValue(p, 'B4', 'mastM')],
+  ['PWRGREEN', is('power_line', 'power_mast'), ['green'], (p) => ruleValue(p, 'PWRGREEN', 'minM')],
+  ['PWRLZ', is('power_line'), ['landing'], (p) => ruleValue(p, 'PWRLZ', 'minM')], // fairway may run under a line, landing zone not
   ['C17', is('forest', 'tree_row'), ['tee', 'green'], (p) => ruleValue(p, 'C17', 'minM')],
   ['C18', is('hedge'), ['tee', 'green'], (p, o) => (o.widthM ?? ruleValue(p, 'C18', 'widthM')) / 2 + ruleValue(p, 'C18', 'extraM')],
   ['C19', is('tree'), ['tee', 'green'], (p) => ruleValue(p, 'C19', 'crownM') + ruleValue(p, 'C19', 'extraM')],
@@ -111,7 +113,7 @@ export function checkHoles(p: Project): Finding[] {
   const nearClub = (q: P) => Math.min(...clubs.map((r) => distToPolygonM(toLngLat(q), r)));
   // prefilter margin: largest active distance limit (incl. overrides), at least 100 m, plus green radius
   const hedgeW = Math.max(ruleValue(p, 'C18', 'widthM'), ...p.existing.map((f) => f.properties.widthM ?? 0));
-  const preM = GREEN_R + Math.max(PREFILTER_MIN_M, ...['C1.minM', 'C2.minM', 'C3.minM', 'C4.minM', 'C5.minM', 'B4.axisM', 'B4.mastM', 'C17.minM', 'C20.minM', 'C21.minM']
+  const preM = GREEN_R + Math.max(PREFILTER_MIN_M, ...['C1.minM', 'C2.minM', 'C3.minM', 'C4.minM', 'C5.minM', 'B4.axisM', 'B4.mastM', 'PWRGREEN.minM', 'PWRLZ.minM', 'C17.minM', 'C20.minM', 'C21.minM']
     .map((k) => ruleValue(p, k.split('.')[0], k.split('.')[1])),
     hedgeW / 2 + ruleValue(p, 'C18', 'extraM'), ruleValue(p, 'C19', 'crownM') + ruleValue(p, 'C19', 'extraM'));
   const add = (ruleId: string, ids: string[], hs: Hole[], at: P, vars: Record<string, string | number>) =>

@@ -12,6 +12,8 @@ export const RULE_DEFAULTS: Record<string, Record<string, number>> = {
   C5: { minM: 25 },
   B14: { freeM: 30 },
   B4: { axisM: 25, mastM: 27 },
+  PWRGREEN: { minM: 40 }, // Grün ↔ Hochleitung/Mast
+  PWRLZ: { minM: 25 }, // Landezone ↔ Leitungsachse ("nicht unter der Leitung")
   BEND: { lastToGreenMaxM: 200, betweenMaxM: 220 },
   BENDANG: { maxDeg: 100 }, // Knickwinkel: darüber Hinweis
   BENDANGMAX: { maxDeg: 120 }, // darüber Fehler (rot)

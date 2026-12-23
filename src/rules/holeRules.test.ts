@@ -89,6 +89,9 @@ const NEAR_CASES: [string, number, (h: Hole, d: number) => ExistingFeature][] = 
   ['C5', 25, (h, d) => buildingAt(E(h, d + 5))],
   ['B4', 25, (h, d) => vline(E(h, d))],
   ['B4', 27, (h, d) => feat('power_mast', { type: 'Point', coordinates: destination(pointAtM(h, 100), 90, d) })],
+  ['PWRGREEN', 40, (h, d) => { const c = destination(h.green, 90, 15 + d); return feat('power_line', { type: 'LineString', coordinates: [destination(c, 180, 40), destination(c, 0, 40)] }); }],
+  ['PWRGREEN', 40, (h, d) => feat('power_mast', { type: 'Point', coordinates: destination(h.green, 90, 15 + d) })],
+  ['PWRLZ', 25, (h, d) => { const c = destination(pointAtM(h, 220), 90, d); return feat('power_line', { type: 'LineString', coordinates: [destination(c, 180, 30), destination(c, 0, 30)] }); }],
   ['C17', 8, (h, d) => box('forest', E(h, d + 5))],
   ['C18', 9, (h, d) => box('hedge', E(h, d + 5))],
   ['C19', 6, (h, d) => treeAt(E(h, d))],
@@ -100,6 +103,11 @@ test.each(NEAR_CASES)('%s: Grenze %i m — knapp drunter Hinweis, knapp drüber 
   const h = holeAt(T, 0, 4);
   expect(checkHoles(projWith([h], [mk(h, lim - 1)])).some((x) => x.ruleId === rule)).toBe(true);
   expect(checkHoles(projWith([h], [mk(h, lim + 1)])).some((x) => x.ruleId === rule)).toBe(false);
+});
+test('Hochleitung quer über das Fairway (außerhalb Landezone, fern von Abschlag/Grün) → kein Hinweis', () => {
+  const h = holeAt(T, 0, 4), c = pointAtM(h, 110);
+  const line = feat('power_line', { type: 'LineString', coordinates: [destination(c, 270, 200), destination(c, 90, 200)] });
+  expect(checkHoles(projWith([h], [line])).filter((x) => ['B4', 'PWRGREEN', 'PWRLZ'].includes(x.ruleId))).toEqual([]);
 });
 test('C2: Landezone 69 m von Nachbarbahn → Hinweis, 71 m → keiner', () => {
   const a = holeAt(T, 0, 4);
