@@ -104,6 +104,13 @@ const store = createStore<Project>(newProject());
 // a drag preview must not reach the undo/redo stacks
 shell.onUndo(() => !holeTool?.isGestureActive() && store.undo());
 shell.onRedo(() => !holeTool?.isGestureActive() && store.redo());
+// Strg+Z / Strg+Y (Strg+Umschalt+Z); text fields keep their own undo
+window.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || (e.target as Element).closest?.('input,textarea,select,[contenteditable]') || holeTool?.isGestureActive()) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); store.undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); store.redo(); }
+});
 const draw = createDrawController(map, shell.setReadout);
 siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell), () => selectTool('hole'));
 editTool = createEditTool(store, shell, draw, map, [EXISTING_CFG, FACILITIES_CFG]);

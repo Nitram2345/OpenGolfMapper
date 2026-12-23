@@ -96,6 +96,13 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   const key = (e: KeyboardEvent) => {
     // shortcuts for the selected hole; ignored while typing in a field (buttons keep focus after a click, so they don't count)
     if (e.type === 'keydown' && selected && !gesture && !(e.target as Element).closest?.('input,textarea,select,[contenteditable]')) {
+      if (e.key === 'Escape') { select(null); e.preventDefault(); return; }
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.ctrlKey && !e.metaKey && !e.altKey) { // previous/next hole by number
+        const hs = [...holes()].sort((a, b) => a.number - b.number), i = hs.findIndex((h) => h.id === selected);
+        const next = hs[(i + (e.key === 'ArrowRight' ? 1 : hs.length - 1)) % hs.length];
+        select(next.id); map.easeTo({ center: next.green });
+        e.preventDefault(); e.stopPropagation(); return;
+      }
       if (card.key(e)) { e.preventDefault(); e.stopPropagation(); return; }
     }
     if (e.code !== 'Space') return;
