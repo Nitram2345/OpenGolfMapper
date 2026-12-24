@@ -1,16 +1,17 @@
 import type * as maplibregl from 'maplibre-gl';
 import { DETECTORS, detectHole } from '../features/detect';
 import { t } from '../i18n/de';
-import { bearingDeg } from '../geo/metric';
+import { bearingDeg, distM } from '../geo/metric';
 import type { Project } from '../project/model';
 import type { Store } from '../state/store';
 import { landingZone, lengthM, pointAtM, teePoints } from './geometry';
 import { teeLengths } from './scorecard';
-import { HOLE, HOLE_DIGIT_WAIT_MS, HOLE_NUMBER_MAX } from '../config';
+import { HOLE, HOLE_DIGIT_WAIT_MS, HOLE_NUMBER_MAX, STEP_M } from '../config';
+import { allZonesOn, setAllZones } from './holeLayers';
 import { elevationM } from '../map/elevation';
 import { runChecks, splitFindings } from '../rules/findings';
 import { RULES } from '../rules/table';
-import { addBendAuto, canAddBend, deleteHole, parAllowed, moveHoleNumber, removeBend, setHoleNumber, setPar, type Hole, type Par } from './model';
+import { addBendAuto, canAddBend, deleteHole, parAllowed, moveHoleNumber, removeBend, setHoleNumber, setPar, type HazardKind, type Hole, type Par } from './model';
 
 export const holeSummary = (holes: Hole[]) => ({
   count: holes.length,
@@ -25,8 +26,22 @@ export function parIcon(par: Par): string {
   return `<svg class="par-ico" width="56" height="22" viewBox="0 0 56 22" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/><path d="M49 19V3l6 3-6 3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4" cy="18" r="2" fill="currentColor"/></svg>`;
 }
 
+/** Elevation profile along the play line: distances ds (m) with heights hs (m); dashed bend marks, shaded landing zone. */
+export function profileSvg(ds: number[], hs: number[], marks: number[], lz: [number, number] | null): string {
+  const W = 260, H = 64, P = 4, len = ds[ds.length - 1] || 1;
+  const lo = Math.min(...hs), hi = Math.max(lo + 4, Math.max(...hs)); // ≥ 4 m span: flat holes stay flat
+  const x = (d: number) => (P + (d / len) * (W - 2 * P)).toFixed(1), y = (v: number) => (H - P - ((v - lo) / (hi - lo)) * (H - 2 * P)).toFixed(1);
+  const pts = ds.map((d, i) => `${x(d)},${y(hs[i])}`).join(' ');
+  return `<svg class="profile" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">`
+    + (lz ? `<rect x="${x(lz[0])}" y="0" width="${(+x(lz[1]) - +x(lz[0])).toFixed(1)}" height="${H}" fill="#fdd835" opacity=".3"/>` : '')
+    + marks.map((m) => `<line x1="${x(m)}" x2="${x(m)}" y1="0" y2="${H}" stroke="currentColor" stroke-dasharray="2 2" opacity=".5"/>`).join('')
+    + `<polygon points="${x(0)},${H} ${pts} ${x(len)},${H}" fill="#43a047" opacity=".35"/><polyline points="${pts}" fill="none" stroke="#2e7d32" stroke-width="1.5"/>`
+    + `<text x="${P}" y="11" font-size="10" fill="currentColor">${Math.round(hi)} m</text><text x="${P}" y="${H - P - 2}" font-size="10" fill="currentColor">${Math.round(lo)} m</text></svg>`;
+}
+
 export function createHoleCard(el: HTMLElement, store: Store<Project>, map: maplibregl.Map,
-  getSelected: () => string | null, onDeleted: () => void): { render(): void; isQuiet(): boolean; key(e: KeyboardEvent): boolean } {
+  getSelected: () => string | null, onDeleted: () => void, ui: { placing: HazardKind | null; size: number }, onUi: () => void,
+): { render(): void; isQuiet(): boolean; key(e: KeyboardEvent): boolean } {
   let quiet = false;
   const edit = (id: string, f: (h: Hole) => Hole) =>
     store.set((p) => ({ ...p, holes: (p.holes ?? []).map((h) => (h.id === id ? f(h) : h)), updatedAt: new Date().toISOString() }));
@@ -139,12 +154,38 @@ export function createHoleCard(el: HTMLElement, store: Store<Project>, map: mapl
     up.title = up.ariaLabel = t('holeNumUp'); down.title = down.ariaLabel = t('holeNumDown');
     const del = btn(`🗑 ${t('holeDelete')}`, () => remove(h));
     del.className = 'danger';
-    el.append(title, tees, heights, chips, pars,
+    // elevation profile from the white tee along the play line; "plays like" = length + height difference (1 m ≈ 1 m)
+    const profile = document.createElement('div'), len = lengthM(h);
+    const ds = [...Array.from({ length: Math.ceil(len / STEP_M) }, (_, i) => i * STEP_M), len];
+    void Promise.all(ds.map((d) => elevationM(pointAtM(h, d)))).then((hs) => {
+      if (hs.some((v) => v == null)) return; // terrain unavailable: no profile
+      const vs = hs as number[], line = [h.tee, ...h.bends];
+      const marks = line.slice(1).reduce<number[]>((a, p, i) => [...a, (a[i - 1] ?? 0) + distM(line[i], p)], []);
+      profile.innerHTML = profileSvg(ds, vs, marks, h.par > 3 && landingZone(h) ? [HOLE.landingM[0], Math.min(HOLE.landingM[1], len)] : null);
+      profile.append(Object.assign(document.createElement('p'), { textContent: t('holePlaysLike', { m: r(len + vs[vs.length - 1] - vs[0]) }), title: t('holePlaysLikeHint') }));
+    });
+    const F = HOLE.fairway, fw = h.fairwayM ?? F.widthM;
+    const setFw = (v: number) => edit(h.id, (x) => ({ ...x, fairwayM: v === F.widthM ? undefined : v }));
+    const arm = (k: HazardKind) => btn(t(k === 'bunker' ? 'holeBunkerAdd' : 'holePondAdd'), () => { ui.placing = ui.placing === k ? null : k; onUi(); }, ui.placing === k);
+    const zs = h.hazards ?? [], count = { bunker: 0, pond: 0 };
+    const hzList = zs.map((z, i) => {
+      const b = btn(`✕ ${t(z.kind === 'bunker' ? 'holeBunker' : 'holePond')} ${++count[z.kind]}`,
+        () => edit(h.id, (x) => { const rest = (x.hazards ?? []).filter((_, j) => j !== i); return { ...x, hazards: rest.length ? rest : undefined }; }));
+      b.title = t('holeHazardDelete');
+      return b;
+    });
+    el.append(title, tees, heights, profile, chips, pars,
       row(`${t('holeNumber')}:`, numIn, up, down, name, sig),
       row(Object.assign(btn(t('holeBendAdd'), () => edit(h.id, addBendAuto)), { disabled: !canAddBend(h) }),
         btn(t('holeBendRemove'), () => edit(h.id, bendMinus)),
         ...(h.tees ? [btn(t('holeTeesReset'), () => edit(h.id, ({ tees: _t, ...x }) => x))] : []),
         btn(t('holeAlign'), () => map.easeTo({ bearing: bearingDeg(h.tee, h.green) }))),
+      row(`${t('holeFairway')}:`, Object.assign(btn('−', () => setFw(fw - F.stepM)), { disabled: fw <= F.minM }), `${fw} m`,
+        Object.assign(btn('+', () => setFw(fw + F.stepM)), { disabled: fw >= F.maxM }),
+        btn(t('holeZonesAll'), () => { setAllZones(!allZonesOn()); onUi(); }, allZonesOn())),
+      row(arm('bunker'), arm('pond'), `${t('holeHazardSize')}:`, ...['S', 'M', 'L'].map((s, i) => btn(s, () => { ui.size = i; onUi(); }, ui.size === i))),
+      ...(ui.placing ? [Object.assign(document.createElement('p'), { textContent: t('holePlaceHazard') })] : []),
+      ...(hzList.length ? [row(...hzList)] : []),
       row(del));
     // open findings of this hole, below everything else
     const fs = splitFindings(runChecks(store.get()), store.get().ignored ?? []).open.filter((f) => f.holeIds.includes(h.id));

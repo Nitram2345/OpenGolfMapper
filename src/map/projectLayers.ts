@@ -49,7 +49,7 @@ export function renderProject(map: maplibregl.Map, p: Project): void {
     if (s) { if (prev && prev.site === p.site && prev.existing === p.existing && prev.facilities === p.facilities) continue; s.setData(d); }
     else map.addSource(id, { type: 'geojson', data: d });
   }
-  const holes = () => renderHoles(map, p.holes ?? []);
+  const holes = () => renderHoles(map, p);
   if (map.getLayer('ogm-site-mask')) return holes();
   const solid: maplibregl.ExpressionSpecification = ['!', DASHED];
   map.addLayer({ id: 'ogm-site-mask', type: 'fill', source: 'ogm-site-mask', paint: { 'fill-color': '#000', 'fill-opacity': 0.25 } });

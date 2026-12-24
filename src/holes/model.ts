@@ -3,8 +3,12 @@ import { HOLE, HOLE_NUMBER_MAX } from '../config';
 import type { Project } from '../project/model';
 
 export type Par = 3 | 4 | 5;
+export type HazardKind = 'bunker' | 'pond';
+/** Planned bunker/pond of a hole: open ring of corners (preset 7, each draggable). */
+export interface Hazard { id: string; kind: HazardKind; ring: LngLat[] }
 export interface Hole { id: string; number: number; par: Par; tee: LngLat; bends: LngLat[]; green: LngLat;
-  name?: string; signature?: boolean; shaped?: boolean; tees?: { yellow?: LngLat; red?: LngLat } }
+  name?: string; signature?: boolean; shaped?: boolean; tees?: { yellow?: LngLat; red?: LngLat };
+  fairwayM?: number; hazards?: Hazard[] }
 
 export const HOLE_DEFAULTS = HOLE;
 const MIN_LAST_SEGMENT_M = HOLE.minLastSegmentM; // keeps green off the last bend when bends already exceed the target length

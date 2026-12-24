@@ -1,5 +1,5 @@
 import { t } from '../i18n/de';
-import { COURSE_CLASSES, type CourseClass } from '../config';
+import { COURSE_CLASSES, HOLE, type CourseClass } from '../config';
 import { FACILITY_SHAPE, type Project } from './model';
 
 export class ProjectFileError extends Error {}
@@ -39,8 +39,12 @@ const holeOk = (h: any) =>
   && (h.name === undefined || (typeof h.name === 'string' && h.name.length <= 60));
 
 function cleanTees(h: any) {
-  const { tees, shaped, ...base } = h;
-  const rest = shaped === true ? { ...base, shaped } : base; // non-boolean shaped is dropped
+  const { tees, shaped, fairwayM, hazards, ...base } = h;
+  const F = HOLE.fairway, zs = Array.isArray(hazards) ? hazards.filter((z: any) => typeof z?.id === 'string' && UUID_RE.test(z.id)
+    && (z.kind === 'bunker' || z.kind === 'pond') && Array.isArray(z.ring) && z.ring.length >= 3 && z.ring.length <= 50 && z.ring.every(pointOk))
+    .map((z: any) => ({ id: z.id, kind: z.kind, ring: z.ring })) : [];
+  const rest = { ...base, ...(shaped === true && { shaped }), // non-boolean shaped is dropped
+    ...(Number.isFinite(fairwayM) && fairwayM >= F.minM && fairwayM <= F.maxM && { fairwayM }), ...(zs.length && { hazards: zs }) };
   const ok = Object.fromEntries(['yellow', 'red'].filter((k) => pointOk(tees?.[k])).map((k) => [k, tees[k]]));
   return Object.keys(ok).length ? { ...rest, tees: ok } : rest;
 }

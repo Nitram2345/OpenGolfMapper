@@ -6,7 +6,7 @@ Lebendes Dokument: beschreibt den **aktuellen** Stand der App. Bei jeder Änderu
 - Regel-Herleitung: `docs/regeln/`
 - Zahlenwerte: Quelle der Wahrheit ist `src/config.ts`. Die Tabellen hier sind ein Abbild davon.
 
-Stand: 2026-12-23 (Tastenkürzel im Loch-Werkzeug)
+Stand: 2026-12-24 (Sicherheitszonen, Höhenprofil, Bunker/Teiche, Fairway-Breite)
 
 ---
 
@@ -57,13 +57,18 @@ Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, pr�
 - **Lochkarte** (ausgewähltes Loch):
   1. Kopf: „Loch n · Par p · Länge m“
   2. Längen je Abschlag, Höhen ü. NN (Abschläge, Landezone ab Par 4, Grün), Höhendifferenz je Abschlag zum Grün (+ = bergauf), erkannte Merkmale ✨
+     Höhenprofil entlang der Spiellinie (Knicke gestrichelt, Landezone gelb) und „Spielt sich wie ≈ … m“ = Länge + Höhenunterschied Weiß→Grün (1 m Höhe ≈ 1 m Länge)
   3. Par 3/4/5 mit Flugbahn-Grafik (Par 4 ein Hüpfer, Par 5 zwei)
   4. Lochnummer (Feld, ↑, ↓), Name, ✨ Signatur-Loch
   5. Knick +, Knick –, (Abschläge zurücksetzen), Ausrichten
-  6. 🗑 Löschen
-  7. Offene Hinweise dieses Lochs (Klick zoomt hin)
+  6. Fairway-Breite − / + (20–60 m, 5er-Schritte, Standard 35 m) · 🛡 Zonen aller Löcher
+  7. Bunker + / Teich + · Größe S/M/L · Liste der Hindernisse (✕ entfernt)
+  8. 🗑 Löschen
+  9. Offene Hinweise dieses Lochs (Klick zoomt hin)
 - **Knicke:** Par 3 keiner, Par 4 höchstens 1, Par 5 höchstens 2. „Knick +“ hebt das Par automatisch (3→4→5), Abschlag und Grün bleiben. Par-Knöpfe mit zu wenig erlaubten Knicken sind gesperrt.
 - **Par-Wechsel:** unverändertes Loch bekommt die Standardform (Par 4: 360 m, Knick bei 220 m; Par 5: 500 m, Knicke bei 220/440 m). Bearbeitete Löcher behalten ihre Form.
+- **Sicherheitszonen** (Regel-Korridor): Spiellinie ± halber C1-Abstand (rot), Landezone + C2 (orange); folgen der Platzkategorie. Ausgewähltes Loch immer, alle Löcher per Schalter (bleibt über Werkzeuge hinweg an). Überlappen zwei rote Korridore, ist C1 unterschritten.
+- **Bunker/Teiche:** „Bunker +“/„Teich +“, dann auf die Karte tippen → fertige Nierenform mit 7 Ecken (Oval, der Punkt der flachen Seite nach innen versetzt; die Delle zeigt zur Spiellinie). Größe S/M/L vorher wählen. Ecken einzeln ziehbar, Fläche ziehen verschiebt das ganze Hindernis. Gehören zum Loch; zählen für die Merkmale (Sandbunker, Wasser) wie Bestand, lösen aber keine Bestands-Abstandsregeln (C20) aus.
 - **Lochnummer:** freie Nummer wird übernommen, belegte getauscht; Löschen nummeriert nicht um. Höchstens 36.
 - Klick auf ein Hinweis-Ausrufezeichen auf der Karte hebt den Hinweis in der Liste hervor.
 - **Tastenkürzel** (ausgewähltes Loch, nicht beim Tippen in einem Feld): ↑/↓ Nummer kleiner/größer · Ziffern setzen die Nummer (nach 1–3 wartet die App 1 s auf eine zweite Ziffer, höchstens 36) · + / − Knick hinzufügen/entfernen (+ hebt das Par) · Entf löscht (mit Rückfrage) · Buchstaben springen in den Namen, Enter/Esc zurück · ←/→ voriges/nächstes Loch · Esc Auswahl aufheben.
@@ -154,4 +159,5 @@ Automatisch erkannt und als ✨ in der Lochkarte angezeigt: Waldlichtung, Spiel 
 - Par-3-Regelprofil (Lochlängen fehlen noch)
 - Namen für Anlagen
 - Live-Anzeige beim Verschieben einzelner Eckpunkte
+- Regeln für geplante Bunker/Teiche (z. B. Abstand zu fremden Abschlägen)
 - Baukosten (V2), Teilen per Link (bewusst weggelassen)

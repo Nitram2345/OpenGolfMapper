@@ -3,7 +3,8 @@ import { de } from '../i18n/de';
 import { localFrame, type LngLat } from '../geo/metric';
 import { landingZone, lengthM } from '../holes/geometry';
 import type { Hole } from '../holes/model';
-import type { Project } from '../project/model';
+import { hazardPolygon } from '../holes/hazards';
+import type { ExistingFeature, Project } from '../project/model';
 import { GREEN_R, STEP_M, boxOf, hit, inside, lerp, min2, near, ptSeg, segLen, segsOf, toObj, type Obj, type P, type Seg } from '../rules/holeRules';
 
 export type FeatureId = 'clearing' | 'overWater' | 'greenWater' | 'doglegTrees' | 'overHedge' | 'sandBunker';
@@ -85,7 +86,10 @@ function ctxFor(h: Hole, c0: Ctx0): DetectCtx {
 }
 export const ctx0 = (p: Project, origin: LngLat): Ctx0 => {
   const { toM } = localFrame(origin);
-  return { toM, objs: p.existing.filter((f) => !f.properties.deleted).map((f) => toObj(f, toM)).filter((o): o is Obj => !!o) };
+  // planned bunkers/ponds count like existing sand/water for feature detection
+  const planned: ExistingFeature[] = (p.holes ?? []).flatMap((h) => (h.hazards ?? []).map((z) => ({ type: 'Feature', geometry: hazardPolygon(z),
+    properties: { id: z.id, kind: z.kind === 'pond' ? 'water' : 'sand', source: 'user' } } as ExistingFeature)));
+  return { toM, objs: [...p.existing.filter((f) => !f.properties.deleted), ...planned].map((f) => toObj(f, toM)).filter((o): o is Obj => !!o) };
 };
 const run = (h: Hole, c0: Ctx0): FeatureId[] => { const c = ctxFor(h, c0); return DETECTORS.filter((d) => d.detect(h, c)).map((d) => d.id); };
 

@@ -7,19 +7,22 @@ import { createMagnifier } from '../ui/magnifier';
 import type { Shell } from '../ui/shell';
 import { createHoleCard } from './holeCard';
 import { lengthM } from './geometry';
-import { renderHoles, setHoleView } from './holeLayers';
-import { newHole, type Hole } from './model';
+import { allZonesOn, renderHoles, setAllZones, setHoleView } from './holeLayers';
+import { newHole, type HazardKind, type Hole } from './model';
+import { addHazard, moveCorner, moveHazard } from './hazards';
 import { clearSpan, showSpan } from '../map/readout';
 import { helpEl } from '../ui/help';
 
 const HIT_PX = 20;
 const TAP_PX = 8;
-type Role = 'tee' | 'bend' | 'green' | 'yellow' | 'red';
+type Role = 'tee' | 'bend' | 'green' | 'yellow' | 'red' | 'corner' | 'hzbody';
 
 export function applyDrag(h: Hole, role: Role, index: number, to: LngLat): Hole {
   if (role === 'tee') return { ...h, shaped: true, tee: to };
   if (role === 'green') return { ...h, shaped: true, green: to };
   if (role === 'yellow' || role === 'red') return { ...h, shaped: true, tees: { ...h.tees, [role]: to } };
+  if (role === 'corner') return moveCorner(h, Math.floor(index / 100), index % 100, to); // index = hazard * 100 + corner
+  if (role === 'hzbody') return moveHazard(h, index, to);
   return { ...h, shaped: true, bends: h.bends.map((b, i) => (i === index ? to : b)) };
 }
 
@@ -48,21 +51,28 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   const hintEl = document.createElement('div'); // no hole selected: title + help behind ⓘ
   const hintTitle = document.createElement('h3');
   hintTitle.textContent = t('toolHole');
-  hintEl.append(hintTitle, helpEl(t('holeHint')));
+  const previewEl = document.createElement('p');
+  const zonesBtn = document.createElement('button');
+  zonesBtn.textContent = t('holeZonesAll');
+  zonesBtn.onclick = () => { setAllZones(!allZonesOn()); paint(); render(); };
+  hintEl.append(hintTitle, helpEl(t('holeHint')), previewEl, zonesBtn);
   const mag = createMagnifier(map);
-  const card = createHoleCard(cardEl, store, map, () => selected, () => select(null));
+  // hazard placement: "Bunker +"/"Teich +" arms it, the next tap on the map places one preset shape (then disarms)
+  const ui: { placing: HazardKind | null; size: number } = { placing: null, size: 1 };
+  const card = createHoleCard(cardEl, store, map, () => selected, () => select(null), ui, () => { paint(); render(); });
   const holes = () => store.get().holes ?? [];
   const live = (h: Hole) => showSpan(shell.setReadout, t('readoutHole'), h.tee, h.green, lengthM(h));
 
   const paint = () => {
     setHoleView({ selectedId: selected, previewId: preview?.id ?? null });
-    renderHoles(map, preview ? [...holes(), preview] : holes());
+    renderHoles(map, store.get(), preview ?? undefined);
   };
   function render() {
+    zonesBtn.setAttribute('aria-pressed', String(allZonesOn()));
     card.render();
     el.replaceChildren(selected ? cardEl : hintEl);
   }
-  function select(id: string | null) { selected = id; paint(); render(); }
+  function select(id: string | null) { selected = id; ui.placing = null; paint(); render(); }
 
   const pt = (e: PointerEvent): [number, number] => {
     const r = box.getBoundingClientRect();
@@ -82,7 +92,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   const previewTo = (g: Extract<Gesture, { kind: 'place' }>, x: number, y: number) => {
     if (Math.hypot(x - g.x, y - g.y) < TAP_PX) { preview = null; return; }
     preview = newHole(store.get(), g.start, bearingDeg(g.start, ll(x, y)));
-    hintEl.textContent = `${t('holePreview', { n: preview.number, m: Math.round(lengthM(preview)) })}`;
+    previewEl.textContent = t('holePreview', { n: preview.number, m: Math.round(lengthM(preview)) });
   };
 
   // MapLibre listens for touch/mouse events on the canvas container. In the capture phase on its parent we hide
@@ -96,7 +106,7 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
   const key = (e: KeyboardEvent) => {
     // shortcuts for the selected hole; ignored while typing in a field (buttons keep focus after a click, so they don't count)
     if (e.type === 'keydown' && selected && !gesture && !(e.target as Element).closest?.('input,textarea,select,[contenteditable]')) {
-      if (e.key === 'Escape') { select(null); e.preventDefault(); return; }
+      if (e.key === 'Escape') { if (ui.placing) { ui.placing = null; render(); } else select(null); e.preventDefault(); return; }
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.ctrlKey && !e.metaKey && !e.altKey) { // previous/next hole by number
         const hs = [...holes()].sort((a, b) => a.number - b.number), i = hs.findIndex((h) => h.id === selected);
         const next = hs[(i + (e.key === 'ArrowRight' ? 1 : hs.length - 1)) % hs.length];
@@ -123,13 +133,27 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     if (panDown(e)) return;
     if (!e.isPrimary || e.button > 0) { if (gesture) cancel(); return; } // 2nd finger: leave to map gestures
     const [x, y] = pt(e);
+    if (selected && ui.placing) {
+      const kind = ui.placing, at = ll(x, y), id = selected;
+      ui.placing = null;
+      store.set((p) => ({ ...p, holes: (p.holes ?? []).map((h) => (h.id === id ? addHazard(h, kind, at, ui.size) : h)), updatedAt: new Date().toISOString() }));
+      render();
+      return;
+    }
     const handle = selected ? nearest(x, y) : undefined;
+    // body of one of the selected hole's hazards: drag moves it whole (anchored at its first corner)
+    const hz = handle || !selected || !map.getLayer('ogm-holes-hazards') ? undefined
+      : map.queryRenderedFeatures([x, y], { layers: ['ogm-holes-hazards'] }).find((f) => f.properties.id === selected);
     if (handle) {
       const [hx, hy] = (handle.geometry as GeoJSON.Point).coordinates;
       const hp = map.project([hx, hy]);
       gesture = { kind: 'handle', x, y, ox: hp.x - x, oy: hp.y - y, id: selected!, role: handle.properties.role, index: handle.properties.index, before: store.get(), moved: false };
+    } else if (hz) {
+      const index = Number(hz.properties.index), c0 = holes().find((h) => h.id === selected)!.hazards![index].ring[0];
+      const hp = map.project(c0);
+      gesture = { kind: 'handle', x, y, ox: hp.x - x, oy: hp.y - y, id: selected!, role: 'hzbody', index, before: store.get(), moved: false };
     } else {
-      const body = hit(x, y, ['ogm-holes-fairway', 'ogm-holes-green', 'ogm-holes-tees']);
+      const body = hit(x, y, ['ogm-holes-fairway', 'ogm-holes-green', 'ogm-holes-tees', 'ogm-holes-hazards']);
       if (body) { select(String(body.properties.id)); return; }
       gesture = { kind: 'place', x, y, start: ll(x, y) };
       el.replaceChildren(hintEl);
@@ -171,14 +195,14 @@ export function createHoleTool(store: Store<Project>, shell: Shell, map: maplibr
     }
     previewTo(g, x, y);
     const h = preview ?? newHole(store.get(), g.start, map.getBearing());
-    preview = null;
+    preview = null; previewEl.textContent = '';
     store.set((p) => ({ ...p, holes: [...(p.holes ?? []), h], updatedAt: new Date().toISOString() }));
     select(h.id);
   };
   const cancel = () => {
     const g = gesture;
     gesture = null;
-    preview = null;
+    preview = null; previewEl.textContent = '';
     mag.hide();
     clearSpan(shell.setReadout);
     try { if (capId !== null) box.releasePointerCapture(capId); } catch { /* already released */ }

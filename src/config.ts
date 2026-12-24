@@ -46,7 +46,7 @@ export const HOLE = {
   bendAtM: 220, // Knick bei Par 4/5 nach so vielen m
   minLastSegmentM: 20, // letztes Segment mindestens (Grün nicht auf dem Knick)
   teeOffsetsM: { 3: [0, 10, 25], 4: [0, 25, 60], 5: [0, 25, 60] } as Record<3 | 4 | 5, number[]>, // Abschläge hinter dem Tee
-  fairway: { widthM: 35, greenWidthM: 28, taperM: 60 },
+  fairway: { widthM: 35, greenWidthM: 28, taperM: 60, minM: 20, maxM: 60, stepM: 5 }, // Breite je Loch einstellbar min–max
   green: { rx: 15, ry: 11, n: 32 }, // Grün-Ellipse (Halbachsen m, Eckpunkte)
   landingM: [180, 260] as [number, number], // Landezone von/bis ab Tee
 };
@@ -55,6 +55,12 @@ export const HOLE = {
 export const HOLE_NUMBER_MAX = 36;
 /** Tastatur: nach erster Ziffer 1–3 so lange auf eine zweite warten (ms) */
 export const HOLE_DIGIT_WAIT_MS = 1000;
+/** Bunker/Teich: Nierenform mit 7 Ecken; Halbachsen [rx, ry] m für klein/mittel/groß; dent = Anteil von ry, auf den der Punkt der flachen Seite nach innen rückt */
+export const HAZARD = {
+  corners: 7,
+  size: { bunker: [[6, 4], [9, 6], [13, 8.5]], pond: [[14, 9], [24, 15], [38, 24]] } as Record<'bunker' | 'pond', [number, number][]>,
+  dent: 0.3,
+};
 export const GREEN_R = 15;
 /** Abtastschritt entlang Spiellinie / sampling step along play line (m) */
 export const STEP_M = 10;

@@ -62,12 +62,12 @@ export function greenPolygon(h: Hole): GeoJSON.Polygon {
 }
 
 export function fairwayPolygon(h: Hole): GeoJSON.Polygon {
-  const len = lengthM(h), cut = Math.max(0, len - FAIRWAY_M.taperM);
+  const len = lengthM(h), cut = Math.max(0, len - FAIRWAY_M.taperM), w = h.fairwayM ?? FAIRWAY_M.width;
   const buf = (a: number, b: number, w: number) =>
     buffer(lineString(slice(h, a, b)), w / 2, { units: 'meters' }) as GeoJSON.Feature<GeoJSON.Polygon>;
-  const tail = buf(cut, len, FAIRWAY_M.greenWidth);
+  const tail = buf(cut, len, Math.min(FAIRWAY_M.greenWidth, w));
   if (cut === 0) return tail.geometry;
-  const u = union(featureCollection([buf(0, cut, FAIRWAY_M.width), tail]));
+  const u = union(featureCollection([buf(0, cut, w), tail]));
   // ponytail: overlapping buffers always union to one polygon; MultiPolygon would only occur for disjoint parts
   return u!.geometry as GeoJSON.Polygon;
 }
