@@ -22,13 +22,25 @@ async function loadTile(x: number, y: number): Promise<Uint8ClampedArray | null>
   } catch { return null; }
 }
 
-/** Height above sea level (m) from the terrain tiles, null when unavailable (offline, ocean gaps). Tiles are cached; failures retry next call. */
-// ponytail: nearest pixel at z15 (~3–5 m/px, source data ~10–30 m), bilinear if it ever matters
-export async function elevationM(p: LngLat): Promise<number | null> {
-  const [fx, fy] = tileXY(p, TERRAIN.maxzoom), x = Math.floor(fx), y = Math.floor(fy), key = `${x}/${y}`;
+/** Bilinear blend of the 4 surrounding pixel heights [top-left, top-right, bottom-left, bottom-right] at fraction (tx, ty). */
+export const bilinear = ([a, b, c, d]: number[], tx: number, ty: number): number =>
+  (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+
+/** Height of one global pixel (column gx, row gy at zoom maxzoom); null when its tile is unavailable. */
+async function pixel(gx: number, gy: number): Promise<number | null> {
+  const x = Math.floor(gx / 256), y = Math.floor(gy / 256), key = `${x}/${y}`;
   if (!tiles.has(key)) tiles.set(key, loadTile(x, y));
   const d = await tiles.get(key)!;
   if (!d) { tiles.delete(key); return null; }
-  const i = (Math.min(255, Math.floor((fy - y) * 256)) * 256 + Math.min(255, Math.floor((fx - x) * 256))) * 4;
+  const i = ((gy - y * 256) * 256 + (gx - x * 256)) * 4;
   return terrarium(d[i], d[i + 1], d[i + 2]);
+}
+
+/** Height above sea level (m) from the terrain tiles, null when unavailable (offline, ocean gaps). Tiles are cached; failures retry next call.
+ *  Bilinear between the 4 nearest pixel centres (also across tile edges), so profiles have no steps. */
+export async function elevationM(p: LngLat): Promise<number | null> {
+  const [fx, fy] = tileXY(p, TERRAIN.maxzoom), gx = fx * 256 - 0.5, gy = fy * 256 - 0.5; // pixel centres sit at +0.5
+  const x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const hs = await Promise.all([[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => pixel(x0 + dx, y0 + dy)));
+  return hs.some((h) => h === null) ? null : bilinear(hs as number[], gx - x0, gy - y0);
 }

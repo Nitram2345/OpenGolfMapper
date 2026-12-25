@@ -6,7 +6,7 @@ Lebendes Dokument: beschreibt den **aktuellen** Stand der App. Bei jeder Änderu
 - Regel-Herleitung: `docs/regeln/`
 - Zahlenwerte: Quelle der Wahrheit ist `src/config.ts`. Die Tabellen hier sind ein Abbild davon.
 
-Stand: 2026-12-24 (Sicherheitszonen, Höhenprofil, Bunker/Teiche, Fairway-Breite)
+Stand: 2026-12-25 (Höhen bilinear interpoliert)
 
 ---
 
@@ -16,7 +16,7 @@ Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, pr�
 
 - **Plattform:** PWA (Browser, Handy), installierbar, offline nutzbar (Karten brauchen Netz).
 - **Technik:** Vite + TypeScript strict, kein UI-Framework; MapLibre GL, Terra Draw, Turf, idb-keyval, Vitest.
-- **Karten:** OpenFreeMap (Basiskarte), AWS Terrain Tiles (Hangschattierung und Höhen), optional Luftbild (Esri; Schlüssel nur im Browser des Nutzers, nie im Repo), OpenStreetMap/Overpass für Bestand.
+- **Karten:** OpenFreeMap (Basiskarte), AWS Terrain Tiles (Hangschattierung und Höhen; Höhen zwischen den 4 nächsten Rasterpunkten bilinear gemittelt, Quelle in DE ca. 30 m Raster), optional Luftbild (Esri; Schlüssel nur im Browser des Nutzers, nie im Repo), OpenStreetMap/Overpass für Bestand.
 - **Hosting:** GitHub Pages. Push auf `main` → GitHub Actions testet, baut und veröffentlicht `dist/` in Branch `gh-pages`.
 - **Sprache:** Deutsch. Mehrsprachigkeit ist geplant (dann auch Zahlenformat).
 
