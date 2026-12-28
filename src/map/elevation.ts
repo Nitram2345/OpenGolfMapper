@@ -28,18 +28,18 @@ export const bilinear = ([a, b, c, d]: number[], tx: number, ty: number): number
 
 /** Height of one global pixel (column gx, row gy at zoom maxzoom); null when its tile is unavailable. */
 async function pixel(gx: number, gy: number): Promise<number | null> {
-  const x = Math.floor(gx / 256), y = Math.floor(gy / 256), key = `${x}/${y}`;
+  const S = TERRAIN.tileSize, x = Math.floor(gx / S), y = Math.floor(gy / S), key = `${x}/${y}`;
   if (!tiles.has(key)) tiles.set(key, loadTile(x, y));
   const d = await tiles.get(key)!;
   if (!d) { tiles.delete(key); return null; }
-  const i = ((gy - y * 256) * 256 + (gx - x * 256)) * 4;
+  const i = ((gy - y * S) * S + (gx - x * S)) * 4;
   return terrarium(d[i], d[i + 1], d[i + 2]);
 }
 
 /** Height above sea level (m) from the terrain tiles, null when unavailable (offline, ocean gaps). Tiles are cached; failures retry next call.
  *  Bilinear between the 4 nearest pixel centres (also across tile edges), so profiles have no steps. */
 export async function elevationM(p: LngLat): Promise<number | null> {
-  const [fx, fy] = tileXY(p, TERRAIN.maxzoom), gx = fx * 256 - 0.5, gy = fy * 256 - 0.5; // pixel centres sit at +0.5
+  const [fx, fy] = tileXY(p, TERRAIN.maxzoom), gx = fx * TERRAIN.tileSize - 0.5, gy = fy * TERRAIN.tileSize - 0.5; // pixel centres sit at +0.5
   const x0 = Math.floor(gx), y0 = Math.floor(gy);
   const hs = await Promise.all([[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => pixel(x0 + dx, y0 + dy)));
   return hs.some((h) => h === null) ? null : bilinear(hs as number[], gx - x0, gy - y0);

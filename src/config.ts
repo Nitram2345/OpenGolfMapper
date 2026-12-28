@@ -113,8 +113,10 @@ export const COURSE_CLASS_RULES: Record<CourseClass, Record<string, number>> = {
 };
 /** OSM-Laden / loading */
 export const OSM = { maxLoadHa: 2000, bboxMarginM: 100 };
-/** Höhenkacheln (Terrarium-PNG, 256 px) für Hangschattierung und Höhenangaben. */
-export const TERRAIN = { tiles: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', maxzoom: 15 };
+/** Höhenkacheln (Terrarium) für Hangschattierung und Höhenangaben. */
+// Mapterhorn: Terrarium, 512 px, DE flächendeckend aus Landes-DGM1 (1 m, BW 0,25 m), sonst global 30 m. z16 ≈ 0,7 m/px; z17 nicht überall vorhanden.
+export const TERRAIN = { tiles: 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp', maxzoom: 16, tileSize: 512,
+  attribution: '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a>' };
 
 /** Verzögerung bis Prüfungen/Site-Check neu laufen (ms) */
 export const DEBOUNCE_MS = 300;

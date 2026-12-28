@@ -23,9 +23,9 @@ export function createMap(container: HTMLElement): maplibregl.Map {
       type: 'raster-dem',
       tiles: [TERRAIN.tiles],
       encoding: 'terrarium',
-      tileSize: 256,
+      tileSize: TERRAIN.tileSize,
       maxzoom: TERRAIN.maxzoom,
-      attribution: 'Terrain: AWS Terrain Tiles',
+      attribution: TERRAIN.attribution,
     });
     map.addLayer({ id: 'hillshade', type: 'hillshade', source: 'terrain' });
   });
