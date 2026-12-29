@@ -6,7 +6,7 @@ Lebendes Dokument: beschreibt den **aktuellen** Stand der App. Bei jeder Änderu
 - Regel-Herleitung: `docs/regeln/`
 - Zahlenwerte: Quelle der Wahrheit ist `src/config.ts`. Die Tabellen hier sind ein Abbild davon.
 
-Stand: 2026-12-28 (Höhen aus Mapterhorn / DGM1)
+Stand: 2026-12-29 (Höhen: Ausweichen auf AWS, Offline-Speicher)
 
 ---
 
@@ -14,9 +14,9 @@ Stand: 2026-12-28 (Höhen aus Mapterhorn / DGM1)
 
 Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, prüft, ob es reicht, und plant die Löcher von Hand: zuerst die Signatur-Löcher, dazwischen die Füll-Löcher. Regeln geben Hinweise; man darf sie mit Begründung ignorieren („ist ja nur ein Planungsspiel“). Am Ende steht eine Bewertung.
 
-- **Plattform:** PWA (Browser, Handy), installierbar, offline nutzbar (Karten brauchen Netz).
+- **Plattform:** PWA (Browser, Handy), installierbar, offline nutzbar (Karten brauchen Netz; Höhenkacheln werden nach dem ersten Laden bis zu 1.500 Stück / 90 Tage im Gerät gespeichert, angesehene Gebiete haben Höhen und Schummerung also auch offline oder bei Ausfall der Quelle).
 - **Technik:** Vite + TypeScript strict, kein UI-Framework; MapLibre GL, Terra Draw, Turf, idb-keyval, Vitest.
-- **Karten:** OpenFreeMap (Basiskarte), Mapterhorn-Höhenkacheln (Hangschattierung und Höhen; in DE aus den Landes-Geländemodellen DGM1, 1 m Raster, BW 0,25 m; Kachelstufe z16 ≈ 0,7 m/Pixel; Höhen zwischen den 4 nächsten Rasterpunkten bilinear gemittelt), optional Luftbild (Esri; Schlüssel nur im Browser des Nutzers, nie im Repo), OpenStreetMap/Overpass für Bestand.
+- **Karten:** OpenFreeMap (Basiskarte), Mapterhorn-Höhenkacheln (Hangschattierung und Höhen; in DE aus den Landes-Geländemodellen DGM1, 1 m Raster, BW 0,25 m; Kachelstufe z16 ≈ 0,7 m/Pixel; Höhen zwischen den 4 nächsten Rasterpunkten bilinear gemittelt; liefert Mapterhorn nicht, kommen Höhenwerte aus AWS Terrain Tiles, ca. 30 m Raster, ohne Schummerung), optional Luftbild (Esri; Schlüssel nur im Browser des Nutzers, nie im Repo), OpenStreetMap/Overpass für Bestand.
 - **Hosting:** GitHub Pages. Push auf `main` → GitHub Actions testet, baut und veröffentlicht `dist/` in Branch `gh-pages`.
 - **Sprache:** Deutsch. Mehrsprachigkeit ist geplant (dann auch Zahlenformat).
 
