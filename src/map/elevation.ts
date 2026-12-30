@@ -1,5 +1,6 @@
 import type { LngLat } from '../geo/metric';
 import { TERRAIN, TERRAIN_FALLBACK } from '../config';
+import { demTile } from './demTiles';
 
 /** Terrarium encoding: metres above sea level from one RGB pixel. */
 export const terrarium = (r: number, g: number, b: number): number => r * 256 + g + b / 256 - 32768;
@@ -33,7 +34,7 @@ export const bilinear = ([a, b, c, d]: number[], tx: number, ty: number): number
 async function pixel(s: Src, gx: number, gy: number): Promise<number | null> {
   const S = s.tileSize, x = Math.floor(gx / S), y = Math.floor(gy / S), key = `${s.tiles}|${x}/${y}`;
   if (Date.now() - (failedAt.get(key) ?? -Infinity) < FAIL_RETRY_MS) return null; // failed recently: don't hammer a source that is down
-  if (!tiles.has(key)) tiles.set(key, loadTile(s, x, y));
+  if (!tiles.has(key)) tiles.set(key, s === TERRAIN ? demTile(s.maxzoom, x, y).then((t) => t?.px ?? null, () => null) : loadTile(s, x, y));
   const d = await tiles.get(key)!;
   if (!d) { tiles.delete(key); failedAt.set(key, Date.now()); return null; }
   const i = ((gy - y * S) * S + (gx - x * S)) * 4;

@@ -4,8 +4,10 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // pre-bundling and production build don't copy that file, so hand it over explicitly.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { TERRAIN } from '../config';
+import { demProtocol } from './demTiles';
 
 maplibregl.setWorkerUrl(workerUrl);
+maplibregl.addProtocol('ogmdem', demProtocol); // terrain tiles; missing fine zooms are cut from coarser ones
 
 export function createMap(container: HTMLElement): maplibregl.Map {
   const map = new maplibregl.Map({
@@ -21,7 +23,7 @@ export function createMap(container: HTMLElement): maplibregl.Map {
   map.on('load', () => {
     map.addSource('terrain', {
       type: 'raster-dem',
-      tiles: [TERRAIN.tiles],
+      tiles: ['ogmdem://{z}/{x}/{y}'],
       encoding: 'terrarium',
       tileSize: TERRAIN.tileSize,
       maxzoom: TERRAIN.maxzoom,

@@ -115,7 +115,8 @@ export const COURSE_CLASS_RULES: Record<CourseClass, Record<string, number>> = {
 export const OSM = { maxLoadHa: 2000, bboxMarginM: 100 };
 /** Höhenkacheln (Terrarium) für Hangschattierung und Höhenangaben. */
 // Mapterhorn: Terrarium, 512 px, DE flächendeckend aus Landes-DGM1 (1 m, BW 0,25 m), sonst global 30 m. z16 ≈ 0,7 m/px; z17 nicht überall vorhanden.
-export const TERRAIN = { tiles: 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp', maxzoom: 16, tileSize: 512,
+// Feinste Stufe je Land verschieden (5-m-Regionen z14, 30-m-Rest z12): fehlende Kacheln werden aus der nächstgröberen bis minzoom hochgerechnet.
+export const TERRAIN = { tiles: 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp', maxzoom: 16, minzoom: 12, tileSize: 512,
   attribution: '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a>' };
 /** Ausweich-Quelle für Höhenwerte, wenn Mapterhorn nicht liefert (AWS Terrain Tiles, in DE ca. 30 m Raster). */
 export const TERRAIN_FALLBACK = { tiles: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', maxzoom: 15, tileSize: 256 };
