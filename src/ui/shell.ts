@@ -49,7 +49,8 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
       <label class="img-op" hidden>${t('imageryOpacity')} <output></output><input type="range" min="0" max="100"></label>
     </div>
     <nav class="toolbar">
-      ${TOOLS.map(([id, icon, key]) => `<button data-tool="${id}" aria-label="${t(key)}"><span>${icon}</span><b>${t(key)}</b></button>`).join('')}
+      ${TOOLS.map(([id, icon, key]) => `<button data-tool="${id}" aria-label="${t(key)}"><span>${icon}</span><b>${t(key)}</b></button>`
+        + (id === 'pan' ? `<button data-act="clubs" aria-label="${t('menuClubs')}"><span>🏌</span><b>${t('menuClubs')}</b></button>` : '')).join('')}
       <i class="sep"></i>
       <button data-act="undo" aria-label="${t('undo')}" disabled><span>↶</span><b>${t('undo')}</b></button>
       <button data-act="redo" aria-label="${t('redo')}" disabled><span>↷</span><b>${t('redo')}</b></button>
@@ -63,7 +64,6 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     </aside>
     <dialog class="settings" id="menu">
       <h2>${t('menu')}</h2>
-      <button data-m="clubs">${t('menuClubs')}</button>
       <label>${t('projectName')}<input id="m-name"></label>
       <button data-m="rules">${t('menuRules')}</button>
       <button data-m="close">${t('close')}</button>
@@ -142,7 +142,7 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
     onSettings: (cb) => (q('[data-act=settings]').onclick = cb),
     setProjectName: (n) => (nameI.value = n),
     onRename: (cb) => (nameI.onchange = () => cb(nameI.value.trim() || t('untitled'))),
-    onClubs: (cb) => (mBtn('clubs').onclick = () => { menu.close(); cb(); }),
+    onClubs: (cb) => (q('[data-act=clubs]').onclick = cb),
     onRules: (cb) => (mBtn('rules').onclick = () => { menu.close(); cb(); }),
     toast(msg) {
       let el = root.querySelector<HTMLElement>('.toast');

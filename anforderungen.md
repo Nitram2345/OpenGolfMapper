@@ -6,7 +6,7 @@ Lebendes Dokument: beschreibt den **aktuellen** Stand der App. Bei jeder Änderu
 - Regel-Herleitung: `docs/regeln/`
 - Zahlenwerte: Quelle der Wahrheit ist `src/config.ts`. Die Tabellen hier sind ein Abbild davon.
 
-Stand: 2026-12-30 (Höhenprofil beim Messen)
+Stand: 2026-12-30 (Clubs in der Werkzeugleiste)
 
 ---
 
@@ -22,7 +22,7 @@ Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, pr�
 
 ## 2. Clubs (Projekte)
 
-- Mehrere Clubs, Verwaltung oben im Menü. Ein Club kann mehrere Teilflächen auf der Karte haben.
+- Mehrere Clubs, Verwaltung über „Clubs“ in der Werkzeugleiste (öffnet den Club-Dialog). Ein Club kann mehrere Teilflächen auf der Karte haben.
 - Speicherung im Browser (IndexedDB, ein Schlüssel je Club), automatisch. Zuletzt geöffneter Club wird beim Start geladen.
 - **Teilen:** Club als Datei (Teilen-Dialog des Geräts, sonst Download). **Import:** gleiche ID → ersetzen oder Kopie; unlesbares oder neueres Format → immer Kopie. Importierte Dateien werden geprüft (ungültige Einträge verworfen).
 - Rückgängig/Wiederholen für alle Änderungen; ein Zieh-Vorgang = ein Schritt.
@@ -32,7 +32,7 @@ Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, pr�
 - **Werkzeuge bleiben aktiv**, bis ein anderes gewählt wird.
 - **Layout A (≥ 1024 px):** Leiste links, Panel rechts (300 px), Statuszeile oben.
 - **Layout B (Handy):** Karte vollflächig, Leiste als Pille unten, Panel als aufklappbare Karte; Hinweise, Bewertung und Scorekarte als Dialog.
-- **Werkzeugleiste (Reihenfolge):** Karte · Gelände · Loch · Bestand + Anlagen · Messen · Hinweise · Bewertung · Scorekarte; unten Zurück, Wiederholen, Menü, Einstellungen.
+- **Werkzeugleiste (Reihenfolge):** Karte · Clubs (Dialog) · Gelände · Loch · Bestand + Anlagen · Messen · Hinweise · Bewertung · Scorekarte; unten Zurück, Wiederholen, Menü, Einstellungen.
 - **Knopf-Arten:** primär (grün gefüllt, Hauptaktion), sekundär (Rahmen), gefährlich (rot, 🗑). Gewählte Zustände (Par, Kategorie, Ziel) grün gefüllt.
 - **Hilfetexte** stecken hinter einem grünen ⓘ.
 - **Karte schieben:** mittlere Maustaste in jedem Werkzeug; im Loch-Werkzeug zusätzlich Leertaste + Ziehen; am Handy zwei Finger.
