@@ -3,6 +3,8 @@ import { distM, type LngLat } from '../geo/metric';
 import { t } from '../i18n/de';
 import { helpEl } from '../ui/help';
 import { elevationM } from '../map/elevation';
+import { profileSvg } from '../holes/holeCard';
+import { PROFILE_MAX_SAMPLES, STEP_M } from '../config';
 import type { Shell } from '../ui/shell';
 
 export function measureLabels(pts: LngLat[]): { segmentsM: number[]; totalM: number } {
@@ -17,6 +19,21 @@ export function climb(hs: (number | null)[]): { diff: number; up: number; down: 
   return { diff: d.reduce((s, x) => s + x, 0), up: d.filter((x) => x > 0).reduce((s, x) => s + x, 0), down: d.filter((x) => x < 0).reduce((s, x) => s + x, 0) };
 }
 const signed = (n: number) => `${Math.round(n) > 0 ? '+' : ''}${Math.round(n)}`;
+
+/** Point m metres along the polyline (clamped to its ends). */
+export function alongM(pts: LngLat[], m: number): LngLat {
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const d = distM(pts[i], pts[i + 1]);
+    if (m <= d && d > 0) { const f = Math.max(0, m) / d; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; }
+    m -= d;
+  }
+  return pts[pts.length - 1];
+}
+/** Sample distances along a line of length totalM: every STEP_M, at most PROFILE_MAX_SAMPLES (long lines get a wider step), end included. */
+export function profileDistances(totalM: number): number[] {
+  const step = Math.max(STEP_M, totalM / PROFILE_MAX_SAMPLES);
+  return [...Array.from({ length: Math.ceil(totalM / step) }, (_, i) => i * step), totalM];
+}
 
 const SRC = 'ogm-measure';
 const SRC_PTS = 'ogm-measure-pts';
@@ -55,20 +72,33 @@ export function createMeasureTool(map: maplibregl.Map, shell: Shell, onExit: () 
     ]));
     labels([]);
     const n = ++seq;
+    let profiled = false; // profile values win over the coarser point-to-point values, whichever arrives last
     const heightLine = Object.assign(document.createElement('p'), { textContent: pts.length > 1 ? t('holeHeightLoading') : '' });
     void Promise.all(pts.map(elevationM)).then((hs) => {
       if (n !== seq) return;
       labels(hs);
       const c = climb(hs);
-      heightLine.textContent = pts.length < 2 ? '' : c ? t('measureClimb', { d: signed(c.diff), up: signed(c.up), down: signed(c.down) }) : t('measureClimb', { d: '–', up: '–', down: '–' });
+      if (!profiled) heightLine.textContent = pts.length < 2 ? '' : c ? t('measureClimb', { d: signed(c.diff), up: signed(c.up), down: signed(c.down) }) : t('measureClimb', { d: '–', up: '–', down: '–' });
     });
+    // elevation profile along the whole measured line; dashed marks at the measured points
+    const profile = document.createElement('div');
+    if (pts.length > 1) {
+      const ds = profileDistances(totalM);
+      void Promise.all(ds.map((d) => elevationM(alongM(pts, d)))).then((hs) => {
+        if (n !== seq || hs.some((h) => h == null)) return;
+        const marks = segmentsM.slice(0, -1).reduce<number[]>((a, s) => [...a, (a[a.length - 1] ?? 0) + s], []);
+        profile.innerHTML = profileSvg(ds, hs as number[], marks, null);
+        const c = climb(hs); // ascent/descent along the profile, not just between the tapped points
+        if (c) { profiled = true; heightLine.textContent = t('measureClimb', { d: signed(c.diff), up: signed(c.up), down: signed(c.down) }); }
+      });
+    }
     if (!active) return;
     const btn = (text: string, onclick: () => void, disabled = false) => Object.assign(document.createElement('button'), { textContent: text, onclick, disabled });
     const info = Object.assign(document.createElement('h3'), { textContent: pts.length > 1 ? `${t('measureTotal')}: ${m(totalM)}` : t('toolMeasure') });
     const row = Object.assign(document.createElement('div'), { className: 'row' });
     row.append(btn(t('measureUndo'), () => { pts.pop(); render(); }, !pts.length),
       btn(t('measureNew'), () => { pts = []; render(); }, !pts.length), helpEl(t('measureHint')));
-    el.replaceChildren(info, heightLine, row);
+    el.replaceChildren(info, heightLine, profile, row);
   }
   const click = (e: maplibregl.MapMouseEvent) => { pts.push([e.lngLat.lng, e.lngLat.lat]); render(); };
 

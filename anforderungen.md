@@ -6,7 +6,7 @@ Lebendes Dokument: beschreibt den **aktuellen** Stand der App. Bei jeder Änderu
 - Regel-Herleitung: `docs/regeln/`
 - Zahlenwerte: Quelle der Wahrheit ist `src/config.ts`. Die Tabellen hier sind ein Abbild davon.
 
-Stand: 2026-12-30 (Höhenkacheln international: gröbere Stufen hochgerechnet)
+Stand: 2026-12-30 (Höhenprofil beim Messen)
 
 ---
 
@@ -82,7 +82,7 @@ Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, pr�
 
 ### 4.4 Messen
 Punkte antippen, Teilstrecken und Gesamtlänge; letzten Punkt zurücknehmen, neu beginnen.
-- **Höhen:** auf der Karte je Punkt „… m ü. NN“, je Teilstrecke „Länge · ±Höhe m“ (+ = bergauf in Messrichtung). Rechts: Höhe Start → Ende, Anstieg, Abstieg.
+- **Höhen:** auf der Karte je Punkt „… m ü. NN“, je Teilstrecke „Länge · ±Höhe m“ (+ = bergauf in Messrichtung). Rechts: Höhe Start → Ende, Anstieg, Abstieg (entlang des Profils, nicht nur zwischen den gesetzten Punkten) und Höhenprofil der ganzen Strecke (alle 10 m, höchstens 200 Messpunkte; gesetzte Punkte gestrichelt).
 
 ### 4.5 Hinweise
 - Layout A: Liste rechts (bleibt offen beim Anklicken), Layout B: Dialog; Zähler-Badge.

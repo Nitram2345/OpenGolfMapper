@@ -64,6 +64,8 @@ export const HAZARD = {
 export const GREEN_R = 15;
 /** Abtastschritt entlang Spiellinie / sampling step along play line (m) */
 export const STEP_M = 10;
+/** Höhenprofil beim Messen: höchstens so viele Messpunkte (lange Strecken bekommen größere Abstände) */
+export const PROFILE_MAX_SAMPLES = 200;
 /** Weg-Snap für B8: Weg gilt als verbunden, wenn Grün/Tee höchstens so weit entfernt (m) */
 export const PATH_SNAP_M = 15;
 /** Mindest-Vorfilter-Rand um Bahn-Boxen (m) / minimum prefilter margin around hole boxes */
