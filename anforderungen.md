@@ -6,7 +6,7 @@ Lebendes Dokument: beschreibt den **aktuellen** Stand der App. Bei jeder Änderu
 - Regel-Herleitung: `docs/regeln/`
 - Zahlenwerte: Quelle der Wahrheit ist `src/config.ts`. Die Tabellen hier sind ein Abbild davon.
 
-Stand: 2026-12-30 (Clubs in der Werkzeugleiste)
+Stand: 2026-12-31 (Clubs in der Werkzeugleiste, Menü aufgelöst)
 
 ---
 
@@ -32,7 +32,7 @@ Planungsspiel für Golfplätze auf freien Karten. Man markiert ein Gelände, pr�
 - **Werkzeuge bleiben aktiv**, bis ein anderes gewählt wird.
 - **Layout A (≥ 1024 px):** Leiste links, Panel rechts (300 px), Statuszeile oben.
 - **Layout B (Handy):** Karte vollflächig, Leiste als Pille unten, Panel als aufklappbare Karte; Hinweise, Bewertung und Scorekarte als Dialog.
-- **Werkzeugleiste (Reihenfolge):** Karte · Clubs (Dialog) · Gelände · Loch · Bestand + Anlagen · Messen · Hinweise · Bewertung · Scorekarte; unten Zurück, Wiederholen, Menü, Einstellungen.
+- **Werkzeugleiste (Reihenfolge):** Karte · Clubs (Dialog) · Gelände · Loch · Bestand + Anlagen · Messen · Hinweise · Bewertung · Scorekarte; unten Zurück, Wiederholen, Einstellungen. Kein eigenes Menü mehr: Umbenennen unter Clubs, Regeln im Gelände-Panel.
 - **Knopf-Arten:** primär (grün gefüllt, Hauptaktion), sekundär (Rahmen), gefährlich (rot, 🗑). Gewählte Zustände (Par, Kategorie, Ziel) grün gefüllt.
 - **Hilfetexte** stecken hinter einem grünen ⓘ.
 - **Karte schieben:** mittlere Maustaste in jedem Werkzeug; im Loch-Werkzeug zusätzlich Leertaste + Ziehen; am Handy zwei Finger.
@@ -96,7 +96,7 @@ Punkte antippen, Teilstrecken und Gesamtlänge; letzten Punkt zurücknehmen, neu
 
 ## 5. Regeln
 
-Alle Werte sind pro Club im Regeln-Dialog (Menü) änderbar. Reihenfolge: **eigener Wert > Platzkategorie > Standard**.
+Alle Werte sind pro Club im Regeln-Dialog änderbar (Gelände-Panel, Knopf unter der Platzkategorie). Reihenfolge: **eigener Wert > Platzkategorie > Standard**.
 
 ### 5.1 Regel-Tabelle (Standard = Internationale Meisterschaft)
 

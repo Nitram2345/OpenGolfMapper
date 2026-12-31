@@ -112,21 +112,18 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); store.redo(); }
 });
 const draw = createDrawController(map, shell.setReadout);
-siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell), () => selectTool('hole'));
+siteTool = createSiteTool(store, shell, draw, createSitePanel(store, shell, createRulesDialog(store, shell)), () => selectTool('hole'));
 editTool = createEditTool(store, shell, draw, map, [EXISTING_CFG, FACILITIES_CFG]);
 holeTool = createHoleTool(store, shell, map, () => selectTool('pan'));
 measureTool = createMeasureTool(map, shell, () => selectTool('pan'));
 findings = createFindingsUi(map, store, shell, () => mapLoaded, () => selectTool('findings'), () => selectTool('pan'), (id) => { selectTool('hole'); holeTool.selectHole(id); });
 score = createScoreUi(store, shell);
 scorecard = createScorecardUi(store, shell);
-shell.onRules(createRulesDialog(store, shell));
 store.subscribe(render);
 store.subscribe((p) => {
   shell.setUndoState(store.canUndo(), store.canRedo());
-  shell.setProjectName(p.name);
   document.title = `${p.name} – ${t('appTitle')}`;
 });
-shell.onRename((name) => store.set((p) => ({ ...p, name, updatedAt: new Date().toISOString() })));
 let autosave: ReturnType<typeof createAutosave> | undefined;
 shell.onClubs(createClubsDialog(store, shell, () => autosave?.flush()));
 

@@ -17,10 +17,7 @@ export interface Shell {
   onImageryToggle(cb: () => void): void;
   onImageryOpacity(cb: (v: number) => void): void;
   setImagery(on: boolean, opacity: number): void;
-  setProjectName(n: string): void;
-  onRename(cb: (n: string) => void): void;
   onClubs(cb: () => void): void;
-  onRules(cb: () => void): void;
   toast(msg: string): void;
   root: HTMLElement;
   activeTool(): ToolId;
@@ -54,31 +51,19 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
       <i class="sep"></i>
       <button data-act="undo" aria-label="${t('undo')}" disabled><span>↶</span><b>${t('undo')}</b></button>
       <button data-act="redo" aria-label="${t('redo')}" disabled><span>↷</span><b>${t('redo')}</b></button>
-      <button data-act="menu" aria-label="${t('menu')}"><span>☰</span><b>${t('menu')}</b></button>
       <button data-act="settings" aria-label="${t('settings')}"><span>⚙</span><b>${t('settings')}</b></button>
     </nav>
     <aside id="panel" class="panel">
       <button class="panel-toggle" aria-label="${t('panelToggle')}">▾</button>
       <div class="readout" role="status" hidden></div>
       <div class="panel-body"></div>
-    </aside>
-    <dialog class="settings" id="menu">
-      <h2>${t('menu')}</h2>
-      <label>${t('projectName')}<input id="m-name"></label>
-      <button data-m="rules">${t('menuRules')}</button>
-      <button data-m="close">${t('close')}</button>
-    </dialog>`;
+    </aside>`;
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const undoB = q<HTMLButtonElement>('[data-act=undo]');
   const redoB = q<HTMLButtonElement>('[data-act=redo]');
   const toolBtns = root.querySelectorAll<HTMLButtonElement>('[data-tool]');
   toolBtns.forEach((b) => (b.onclick = () => onTool(b.dataset.tool as ToolId)));
   q('.panel-toggle').onclick = () => q('#panel').classList.toggle('collapsed');
-  const menu = q<HTMLDialogElement>('#menu');
-  const nameI = q<HTMLInputElement>('#m-name');
-  const mBtn = (m: string) => q<HTMLButtonElement>(`[data-m=${m}]`);
-  q('[data-act=menu]').onclick = () => menu.showModal();
-  mBtn('close').onclick = () => menu.close();
   const imgB = q<HTMLButtonElement>('[data-act=imagery]');
   const imgOp = q<HTMLElement>('.img-op');
   const imgR = q<HTMLInputElement>('.img-op input');
@@ -140,10 +125,7 @@ export function createShell(root: HTMLElement, onTool: (id: ToolId) => void): Sh
       imgO.textContent = `${imgR.value} %`;
     },
     onSettings: (cb) => (q('[data-act=settings]').onclick = cb),
-    setProjectName: (n) => (nameI.value = n),
-    onRename: (cb) => (nameI.onchange = () => cb(nameI.value.trim() || t('untitled'))),
     onClubs: (cb) => (q('[data-act=clubs]').onclick = cb),
-    onRules: (cb) => (mBtn('rules').onclick = () => { menu.close(); cb(); }),
     toast(msg) {
       let el = root.querySelector<HTMLElement>('.toast');
       if (!el) root.append((el = Object.assign(document.createElement('div'), { className: 'toast', role: 'status' })));

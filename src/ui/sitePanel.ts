@@ -14,7 +14,7 @@ const TARGETS: Target[] = [
 const ICON = { green: '🟢', yellow: '🟡', red: '🔴' } as const;
 
 /** Check results + target selection. Debounced recompute; `attach` renders into a host the tool owns. */
-export function createSitePanel(store: Store<Project>, shell: Shell) {
+export function createSitePanel(store: Store<Project>, shell: Shell, openRules: () => void) {
   let host: HTMLElement | null = null;
   let check: SiteCheck | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -40,6 +40,7 @@ export function createSitePanel(store: Store<Project>, shell: Shell) {
       <span>${t('checkCorridor')}: ${Math.round(check.longestCorridorM)} m</span></section>
       <div class="row"><h3>${t('classTitle')}</h3>${helpHtml(t('classInfo'))}</div>
       <div>${COURSE_CLASSES.map((c) => `<button data-class="${c}" aria-pressed="${(store.get().courseClass ?? 'intl') === c}">${t(`class_${c}`)}</button>`).join(' ')}</div>
+      <div><button data-rules>${t('rulesEdit')}</button></div>
       <h3>${t('checkTargets')}</h3>
       ${rated.map((r, i) => `<div><button data-target="${i}" aria-pressed="${r.tg === sel?.tg}">${ICON[r.light]} ${t(r.tg.profile === 'par3' ? 'targetPar3' : 'targetStandard', { n: r.tg.holes })}</button>
         <small>${r.reasons.join(' ')}</small></div>`).join('')}
@@ -48,6 +49,7 @@ export function createSitePanel(store: Store<Project>, shell: Shell) {
       const tg = TARGETS[Number(b.dataset.target)];
       store.set((p) => ({ ...p, target: tg, updatedAt: new Date().toISOString() }));
     }));
+    host.querySelector<HTMLElement>('[data-rules]')!.onclick = openRules;
     host.querySelectorAll<HTMLElement>('[data-class]').forEach((b) => (b.onclick = () => {
       const c = b.dataset.class as CourseClass;
       store.set((p) => ({ ...p, courseClass: c === 'intl' ? undefined : c, updatedAt: new Date().toISOString() }));
